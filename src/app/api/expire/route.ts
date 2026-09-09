@@ -20,6 +20,8 @@ const EXPIRY_DAYS: Record<string, number> = {
 }
 
 const REMINDER_DAYS_BEFORE = 5
+// Listings created on/before this date are permanently exempt from auto-expiry (grandfathered).
+const GRANDFATHER_DATE = '2026-09-09T23:59:59.999Z'
 
 function getExpiryDate(category: string, createdAt: string): Date {
   const days = EXPIRY_DAYS[category] ?? 30
@@ -87,6 +89,7 @@ export async function GET(req: NextRequest) {
         .eq('category', category)
         .eq('status', 'active')
         .lt('created_at', cutoff.toISOString())
+        .gte('created_at', GRANDFATHER_DATE)
 
       if (toExpire?.length) {
         const ids = toExpire.map(l => l.id)
