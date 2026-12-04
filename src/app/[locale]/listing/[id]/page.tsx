@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BackHomeBar from '@/components/BackHomeBar'
+import { formatLocation, normalizePhone, telHref, waHref } from '@/lib/listing-utils'
 
 const LISTING_COLS = 'id,title,description,price,price_label,category,subcategory,city,neighbourhood,status,views,created_at,user_id,image_urls,price_amount,price_currency,is_featured,is_top,boost_expires_at,admission_fee,event_date,event_end_date,event_time,venue,website,organizer,region,area_sqm,body_condition,body_type,employment_type,fuel_type,mechanical_condition,mileage,seller_type,bedrooms,bathrooms,make,model,year,transmission,purpose,company,salary,condition,capacity,address,amenities'
 
@@ -145,6 +146,7 @@ const markAsSold = async () => {
     if (!user) return
     const isSellerReply = listing?.user_id === user.id
     if (!isSellerReply && !commentRating) return
+    if (isSellerReply && !commentText.trim()) return
     setCommentLoading(true)
     const res = await fetch('/api/comments', {
       method: 'POST',
@@ -154,6 +156,12 @@ const markAsSold = async () => {
     const d = await res.json()
     if (d.comment) { setComments(prev => [...prev, d.comment]); setCommentText(''); setCommentRating(0) }
     setCommentLoading(false)
+  }
+
+  const deleteComment = async (commentId: string) => {
+    if (!user) return
+    const res = await fetch(`/api/comments?id=${commentId}`, { method: 'DELETE' })
+    if (res.ok) setComments(prev => prev.filter(c => c.id !== commentId))
   }
 
   const submitReport = async () => {
@@ -198,18 +206,18 @@ const markAsSold = async () => {
               <>
                 <div style={{background:'#F9FAFB',borderRadius:'12px',padding:'16px 20px',marginBottom:'16px',textAlign:'center'}}>
                   <div style={{fontSize:'11px',color:'#9CA3AF',marginBottom:'6px',textTransform:'uppercase',letterSpacing:'1px'}}>Phone Number</div>
-                  <div style={{fontSize:'22px',fontWeight:800,color:'#111',letterSpacing:'1px'}}>{sellerPhone}</div>
+                  <div style={{fontSize:'22px',fontWeight:800,color:'#111',letterSpacing:'1px'}}>{normalizePhone(sellerPhone)}</div>
                 </div>
                 <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
                   <button onClick={copyPhone}
                     style={{width:'100%',padding:'12px',background:copied?'#059669':'#111',color:'white',border:'none',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',transition:'background 0.2s'}}>
                     {copied ? '✓ Copied!' : 'Copy number'}
                   </button>
-                  <a href={`https://wa.me/${sellerPhone.replace(/[^0-9]/g,'')}`} target="_blank" rel="noopener noreferrer"
+                  <a href={waHref(sellerPhone)} target="_blank" rel="noopener noreferrer"
                     style={{width:'100%',padding:'12px',background:'#25D366',color:'white',border:'none',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',textAlign:'center',textDecoration:'none',display:'block'}}>
                     WhatsApp
                   </a>
-                  <a href={`tel:${sellerPhone}`}
+                  <a href={telHref(sellerPhone)}
                     style={{width:'100%',padding:'12px',background:'#F3F4F6',color:'#111',border:'none',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',textAlign:'center',textDecoration:'none',display:'block'}}>
                     Call now
                   </a>
@@ -415,7 +423,7 @@ const markAsSold = async () => {
           <div style={{background:'#fff',borderRadius:'14px',border:'1px solid #F3F4F6',padding:'24px'}}>
             <h1 style={{fontSize:'20px',fontWeight:700,color:'#111',marginBottom:'8px'}}>{listing.title}</h1>
             <div style={{fontSize:'12px',color:'#9CA3AF',marginBottom:'20px'}}>
-              {listing.neighbourhood}, {listing.city} · Posted {new Date(listing.created_at).toLocaleDateString('en-ET',{year:'numeric',month:'long',day:'numeric'})}{listing.views ? ` · ${listing.views.toLocaleString()} views` : ''}
+              {formatLocation(listing.neighbourhood, listing.city)} · Posted {new Date(listing.created_at).toLocaleDateString('en-ET',{year:'numeric',month:'long',day:'numeric'})}{listing.views ? ` · ${listing.views.toLocaleString()} views` : ''}
             </div>
             {(() => {
               const specs = [
@@ -475,10 +483,12 @@ const markAsSold = async () => {
               style={{width:'100%',padding:'12px',background:saved?'#EFF6FF':'#F9FAFB',color:saved?'#2563EB':'#374151',border:`1.5px solid ${saved?'#2563EB':'#E5E7EB'}`,borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>
               {saved ? '♥ Saved' : '♡ Save listing'}
             </button>
+            {!(user && listing.user_id === user.id) && (
             <button onClick={()=>setShowReport(true)}
               style={{width:'100%',padding:'10px',background:'none',color:'#9CA3AF',border:'none',borderRadius:'10px',fontSize:'12px',cursor:'pointer',fontFamily:'inherit',marginTop:'4px'}}>
               Report this listing
             </button>
+            )}
           </div>
 
           {listing.amenities && listing.amenities.length > 0 && (
@@ -499,7 +509,7 @@ const markAsSold = async () => {
             {[
               ['Category',listing.category],
               ['Type',listing.subcategory],
-              ['Location',`${listing.neighbourhood}, ${listing.city}`],
+              ['Location',formatLocation(listing.neighbourhood, listing.city)],
               ['Make',listing.make],
               ['Model',listing.model],
               ['Year',listing.year],
@@ -550,7 +560,7 @@ const markAsSold = async () => {
         <div style={{background:'#fff',borderRadius:'14px',border:'1px solid #F3F4F6',padding:'20px'}}>
           {/* Comment list */}
           {comments.length === 0 ? (
-            <div style={{textAlign:'center',padding:'20px',color:'#9CA3AF',fontSize:'13px'}}>No reviews yet. Be the first to review!</div>
+            <div style={{textAlign:'center',padding:'20px',color:'#9CA3AF',fontSize:'13px'}}>{user && listing.user_id === user.id ? 'No reviews yet. You can reply here once buyers leave a review.' : 'No reviews yet. Be the first to review!'}</div>
           ) : (
             <div style={{display:'flex',flexDirection:'column',gap:'14px',marginBottom:'20px'}}>
               {comments.map((c:any) => (
@@ -564,6 +574,7 @@ const markAsSold = async () => {
                       {c.is_seller_reply && <span style={{fontSize:'10px',background:'#ECFDF5',color:'#059669',padding:'1px 7px',borderRadius:'10px',fontWeight:700}}>Seller</span>}
                       {c.rating > 0 && <span style={{color:'#F59E0B',fontSize:'14px'}}>{Array.from({length:5},(_,i)=>i<c.rating?'★':'☆').join('')}</span>}
                       <span style={{fontSize:'11px',color:'#9CA3AF'}}>{new Date(c.created_at).toLocaleDateString('en-ET',{month:'short',day:'numeric'})}</span>
+                      {user && c.user_id === user.id && <button onClick={()=>deleteComment(c.id)} style={{marginLeft:'auto',background:'none',border:'none',color:'#9CA3AF',fontSize:'11px',cursor:'pointer',fontFamily:'inherit'}}>Delete</button>}
                     </div>
                     <div style={{fontSize:'13px',color:'#374151',lineHeight:1.6}}>{c.body}</div>
                   </div>
@@ -572,7 +583,7 @@ const markAsSold = async () => {
             </div>
           )}
           {/* Post comment */}
-          {user ? (
+          {user && listing.user_id === user.id && !comments.some((c:any)=>!c.is_seller_reply) ? null : user ? (
             <div style={{borderTop:comments.length?'1px solid #F3F4F6':'none',paddingTop:comments.length?'16px':'0'}}>
               {listing.user_id !== user.id && (
                 <div style={{marginBottom:'12px'}}>
@@ -601,9 +612,9 @@ const markAsSold = async () => {
                     maxLength={500} rows={2}
                     style={{width:'100%',padding:'10px 14px',border:'1.5px solid #E5E7EB',borderRadius:'10px',fontSize:'13px',fontFamily:'inherit',outline:'none',resize:'none',boxSizing:'border-box'}}/>
                   <div style={{display:'flex',justifyContent:'flex-end'}}>
-                    <button onClick={submitComment} disabled={(listing.user_id!==user.id&&!commentRating)||commentLoading}
-                      style={{padding:'10px 20px',background:(commentRating>0||listing.user_id===user.id)?'#111':'#F3F4F6',color:(commentRating>0||listing.user_id===user.id)?'white':'#9CA3AF',border:'none',borderRadius:'10px',fontSize:'13px',fontWeight:600,cursor:(commentRating>0||listing.user_id===user.id)?'pointer':'default',fontFamily:'inherit'}}>
-                      {commentLoading?'Posting...':'Post Review'}
+                    <button onClick={submitComment} disabled={(listing.user_id!==user.id&&!commentRating)||(listing.user_id===user.id&&!commentText.trim())||commentLoading}
+                      style={{padding:'10px 20px',background:(commentRating>0||(listing.user_id===user.id&&commentText.trim()))?'#111':'#F3F4F6',color:(commentRating>0||(listing.user_id===user.id&&commentText.trim()))?'white':'#9CA3AF',border:'none',borderRadius:'10px',fontSize:'13px',fontWeight:600,cursor:(commentRating>0||(listing.user_id===user.id&&commentText.trim()))?'pointer':'default',fontFamily:'inherit'}}>
+                      {commentLoading?'Posting...':listing.user_id===user.id?'Post Reply':'Post Review'}
                     </button>
                   </div>
                 </div>
