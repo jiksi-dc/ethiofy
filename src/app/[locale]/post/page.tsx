@@ -2,10 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-
-const CITIES = ['Addis Ababa','Dire Dawa','Hawassa','Bahir Dar','Mekelle','Adama','Gondar','Jimma','Dessie','Jijiga']
-
-const VEHICLE_MAKES = ['Audi','BMW','BYD','Changan','Chery','Chevrolet','Citroën','Daihatsu','Dongfeng','Fiat','Ford','Foton','Geely','Great Wall','Haval','Hino','Honda','Hyundai','Isuzu','JAC','Jeep','Kia','Land Rover','Lexus','Mazda','Mercedes','MG','Mitsubishi','Nissan','Opel','Peugeot','Renault','Scania','Škoda','Subaru','Suzuki','Tata','Tesla','Toyota','Volkswagen','Volvo','Other']
+import { USD_ETB_RATE, VEHICLE_MAKES, FUEL_TYPES, CITIES, modelYears, isValidPhone, normalizePhone } from '@/lib/listing-utils'
 
 const SUBCATEGORIES: Record<string, string[]> = {
 Discover: ['Tourist Attraction','National Park','Nature & Wildlife','Museum & Heritage','Religious Site','Festival & Cultural Event','Concert & Entertainment','Sports Event','Food & Dining Experience','Market & Shopping','Tour Package','Other Experience'],
@@ -147,11 +144,13 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
     })
   }, [editId])
 
-  const years = Array.from({length: 35}, (_, i) => (2025 - i).toString())
+  const years = modelYears(35)
 
 
   async function handleSubmit() {
-    if (!title || !price || !phone || !desc) { setError('Please fill in all required fields.'); return }
+    if (!title.trim() || !price || !phone || !desc.trim()) { setError('Please fill in all required fields.'); return }
+    if (!isValidPhone(phone)) { setError('Please enter a valid phone number, e.g. +251 9XX XXX XXX.'); return }
+    if (existingImages.length + photos.length > 10) { setError('You can have up to 10 photos per listing.'); return }
     setLoading(true); setError(''); setStatus('🤖 AI is reviewing your listing...')
     try {
       const modRes = await fetch('/api/moderate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({title, description: desc, category: cat, price}) })
@@ -174,7 +173,7 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
 
       setStatus('💾 Saving your listing...')
       const supabase = createClient()
-      const finalImages = image_urls.length ? image_urls : existingImages
+      const finalImages = [...existingImages, ...image_urls].slice(0, 10)
       const row: any = {
         title, description: desc, price_label: `${currency} ${Number(price).toLocaleString()}`,
         price_amount: Number(price), price_currency: currency,
@@ -188,7 +187,7 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
         condition, capacity, amenities,
         event_date: eventDate || null, event_end_date: eventEndDate || null, event_time: eventTime || null,
         venue, website, organizer, region, admission_fee: admission,
-        contact_phone: phone,
+        contact_phone: normalizePhone(phone),
       }
       if (editId) {
         const { error: dbErr } = await supabase.from('listings').update(row).eq('id', editId)
@@ -269,7 +268,7 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
           <div style={{background:'#fff',borderRadius:'16px',padding:'32px',border:'1px solid #EBEBEB'}}>
             <button onClick={()=>setStep(2)} style={{background:'none',border:'none',cursor:'pointer',fontSize:'14px',color:'#6B7280',marginBottom:'20px',fontFamily:'inherit',padding:0}}>← Back</button>
             <div style={{marginBottom:'28px'}}>
-              <div style={{fontSize:'22px',fontWeight:900,color:'#111',marginBottom:'4px'}}>You're almost there!</div>
+              <div style={{fontSize:'22px',fontWeight:900,color:'#111',marginBottom:'4px'}}>{editId ? 'Edit your listing' : "You're almost there!"}</div>
               <div style={{fontSize:'13px',color:'#9CA3AF'}}>{cat} › {subcat} · Include as many details and photos as possible</div>
             </div>
 
@@ -282,6 +281,19 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
                 <div style={{fontSize:'14px',fontWeight:700,color:'#374151',marginBottom:'4px'}}>Tap to add photos</div>
                 <div style={{fontSize:'12px',color:'#9CA3AF'}}>JPG, PNG, HEIC (iPhone) · Up to 10 photos</div>
               </label>
+              {existingImages.length > 0 && (
+                <div style={{marginTop:'12px'}}>
+                  <div style={{fontSize:'12px',color:'#6B7280',marginBottom:'6px'}}>Current photos — tap × to remove</div>
+                  <div style={{display:'flex',flexWrap:'wrap',gap:'8px'}}>
+                    {existingImages.map((url,i) => (
+                      <div key={url+i} style={{position:'relative'}}>
+                        <img src={url} alt="current" style={{width:'72px',height:'72px',borderRadius:'8px',objectFit:'cover',border:'2px solid #EBEBEB'}}/>
+                        <button type="button" onClick={()=>setExistingImages(existingImages.filter((_,j)=>j!==i))} style={{position:'absolute',top:'-6px',right:'-6px',background:'#EF4444',color:'white',border:'none',borderRadius:'50%',width:'20px',height:'20px',fontSize:'12px',cursor:'pointer'}}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               {photos.length > 0 && (
                 <div style={{display:'flex',flexWrap:'wrap',gap:'8px',marginTop:'12px'}}>
                   {photos.map((p,i) => (
@@ -310,7 +322,7 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
 </div>
 <input type="number" value={price} onChange={e=>setPrice(e.target.value)} placeholder="0" style={{...inp,flex:1}}/>
 </div>
-{currency==='USD' && price && <div style={{fontSize:'12px',color:'#6B7280',marginTop:'6px'}}>≈ ETB {(Number(price)*57).toLocaleString()} at current rate</div>}
+{currency==='USD' && price && <div style={{fontSize:'12px',color:'#6B7280',marginTop:'6px'}}>≈ ETB {Math.round(Number(price)*USD_ETB_RATE).toLocaleString()} (approximate)</div>}
 </div>
             <Field label="Phone number *" value={phone} onChange={setPhone} placeholder="+251 9XX XXX XXX"/>
 
@@ -320,7 +332,7 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
               <Field label="Model *" value={model} onChange={setModel} placeholder="e.g. Land Cruiser"/>
               <Select label="Year *" value={year} onChange={setYear} options={years}/>
               <Field label="Kilometers *" value={km} onChange={setKm} placeholder="0" type="number" suffix="km"/>
-              <ToggleGroup label="Fuel Type *" options={['Petrol','Diesel','Hybrid','Electric']} value={fuel} onChange={setFuel}/>
+              <ToggleGroup label="Fuel Type *" options={FUEL_TYPES} value={fuel} onChange={setFuel}/>
               <ToggleGroup label="Transmission *" options={['Automatic','Manual']} value={transmission} onChange={setTransmission}/>
               <Select label="Body Type *" value={bodyType} onChange={setBodyType} options={['Sedan','SUV','Pickup','Van','Minibus','Coupe','Hatchback','Other']}/>
               <Select label="Body Condition *" value={bodyCondition} onChange={setBodyCondition} options={['Excellent','Good','Fair','Needs Repair']}/>
@@ -404,7 +416,7 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
             {status && <div style={{background:'#F0FFF4',border:'1px solid #BBF7D0',borderRadius:'10px',padding:'12px',marginBottom:'16px',color:'#166534',fontSize:'13px'}}>{status}</div>}
 
             <div style={{fontSize:'12px',color:'#9CA3AF',marginBottom:'16px',lineHeight:1.5}}>
-              By posting, I confirm the information is complete and accurate. <a href="/terms" style={{color:'#2563EB'}}>Terms & conditions</a>.
+              By posting, I confirm the information is complete and accurate. <a href="/terms" target="_blank" rel="noopener noreferrer" style={{color:'#2563EB'}}>Terms & conditions</a>.
             </div>
 
             <button onClick={handleSubmit} disabled={loading} style={{width:'100%',background:loading?'#9CA3AF':'#111',color:'white',border:'none',borderRadius:'12px',padding:'16px',fontSize:'16px',fontWeight:900,cursor:loading?'not-allowed':'pointer',fontFamily:'inherit'}}>
