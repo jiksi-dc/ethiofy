@@ -107,7 +107,7 @@ export default function BoostPage() {
               <button key={p} onClick={()=>setBillingPeriod(p)}
                 style={{padding:'8px 24px',borderRadius:'9px',border:'none',background:billingPeriod===p?'#fff':'transparent',color:billingPeriod===p?'#111':'#6B7280',fontWeight:700,fontSize:'13px',cursor:'pointer',fontFamily:'inherit',boxShadow:billingPeriod===p?'0 1px 4px rgba(0,0,0,0.08)':'none',transition:'all .15s'}}>
                 {p.charAt(0).toUpperCase()+p.slice(1)}
-                {p==='monthly' && <span style={{fontSize:'10px',background:'#ECFDF5',color:'#059669',padding:'2px 6px',borderRadius:'6px',marginLeft:'6px',fontWeight:700}}>Save 40%</span>}
+                {p==='monthly' && <span style={{fontSize:'10px',background:'#ECFDF5',color:'#059669',padding:'2px 6px',borderRadius:'6px',marginLeft:'6px',fontWeight:700}}>Save up to {Math.round(Math.max(...TIERS.map(t=>1-t.monthly/(t.weekly*30/7)))*100)}%</span>}
               </button>
             ))}
           </div>

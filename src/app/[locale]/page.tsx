@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { priceInEtb, formatLocation, telHref, subcatMatches, makeMatches, VEHICLE_MAKES, FUEL_TYPES, CITIES as ALL_CITIES } from '@/lib/listing-utils'
 
 function renderAiMarkdown(src: string){
   let s = src.replace(/[<>]/g, c => (c === '<' ? '&lt;' : '&gt;'))
@@ -32,7 +33,7 @@ function renderAiMarkdown(src: string){
 
 const POPULAR = [
   { key:'properties', name:'Properties', items:['Residential for Rent','Residential for Sale','Commercial','Land & Plots'] },
-  { key:'vehicles',   name:'Vehicles',   items:['Used Cars','New Cars','Trucks & LGVs','Motorcycles'] },
+  { key:'vehicles',   name:'Vehicles',   items:['Cars','Trucks & LGVs','Motorcycles','Auto Parts & Accessories'] },
   { key:'classifieds',name:'Classifieds',items:['Mobile Phones','Electronics','Furniture & Home','Clothing'] },
   { key:'machinery',  name:'Machinery',  items:['Farm Equipment','Construction','Generators','Industrial'] },
   { key:'jobs',       name:'Jobs',       items:['Accounting & Finance','Engineering','IT & Technology','Healthcare'] },
@@ -41,13 +42,13 @@ const POPULAR = [
 const SUBCATS: Record<string,string[]> = {
 Discover: ['Tourist Attraction','National Park','Festival & Cultural Event','Concert & Entertainment','Food & Dining Experience','Museum & Heritage','Tour Package','Sports Event'],
   Properties: ['Residential for Rent','Residential for Sale','Commercial','Land & Plots'],
-  Vehicles:   ['Used Cars','New Cars','Trucks & LGVs','Motorcycles'],
+  Vehicles:   ['Cars','Trucks & LGVs','Motorcycles','Auto Parts & Accessories','Heavy Vehicles'],
   Machinery:  ['Farm Equipment','Construction','Generators','Industrial'],
   Classifieds:['Mobile Phones','Electronics','Furniture & Home','Clothing','IT & Technology'],
   Jobs:       ['Accounting & Finance','Engineering','IT & Technology','Healthcare','Education'],
 }
 
-const CITIES = ['Addis Ababa','Hawassa','Bahir Dar','Dire Dawa','Mekelle','Adama','Jimma','Gondar']
+const CITIES = ALL_CITIES
 
 const IMGS: Record<string,string[]> = {
   Properties:['https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=600&q=85','https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=600&q=85'],
@@ -117,14 +118,14 @@ const filterLabel:React.CSSProperties = {fontSize:'11px',fontWeight:700,textTran
 const filterSelect:React.CSSProperties = {width:'100%',padding:'8px 10px',border:'1.5px solid #E5E7EB',borderRadius:'8px',fontSize:'13px',color:'#111',background:'#fff',fontFamily:'inherit',outline:'none',cursor:'pointer'}
 const filterInput:React.CSSProperties = {width:'100%',padding:'8px 10px',border:'1.5px solid #E5E7EB',borderRadius:'8px',fontSize:'13px',color:'#111',fontFamily:'inherit',outline:'none'}
 
-const HERO_MAKES = ['Toyota','Suzuki','Hyundai','Kia','Nissan','Mitsubishi','Volkswagen','Ford','Honda','Mercedes-Benz','BMW','Lexus','Tesla','Isuzu','Mahindra','Other']
+const HERO_MAKES = VEHICLE_MAKES
 const HERO_FIELDS = ['Accounting & Finance','Engineering','IT & Technology','Healthcare','Education','Sales & Marketing','Administration','Hospitality']
 const HERO_PURPOSE = ['For Sale','For Rent']
-const HERO_FUEL = ['Petrol','Diesel','Hybrid','Electric','Plug-in Hybrid']
+const HERO_FUEL = FUEL_TYPES
 const HERO_TRANSMISSION = ['Automatic','Manual']
 const HERO_CONDITION = ['New','Used','Refurbished','For Parts']
 const HERO_EMPLOYMENT = ['Full-time','Part-time','Contract','Internship','Temporary']
-const HERO_YEARS = (()=>{const y=new Date().getFullYear();const a=[];for(let v=y;v>=y-25;v--)a.push(String(v));return a})()
+const HERO_YEARS = (()=>{const y=new Date().getFullYear()+1;const a=[];for(let v=y;v>=y-35;v--)a.push(String(v));return a})()
 const heroLbl:React.CSSProperties = {fontSize:'10px',fontWeight:700,letterSpacing:'0.4px',textTransform:'uppercase',color:'#9CA3AF',marginBottom:'4px',display:'block'}
 const heroField:React.CSSProperties = {width:'100%',height:'44px',padding:'0 12px',border:'1.5px solid #E5E7EB',borderRadius:'10px',fontSize:'14px',outline:'none',fontFamily:'inherit',background:'#fff',color:'#111'}
 
@@ -207,6 +208,9 @@ export default function Home() {
   const [user, setUser] = useState<any>(null)
 const [featuredListings, setFeaturedListings] = useState<any[]>([])
 
+  const pendingFilters = useRef<{subcat?:string, city?:string}>({})
+  const aiAnchorRef = useRef<HTMLDivElement>(null)
+  const [aiPos, setAiPos] = useState<{top:number,left:number,width:number}|null>(null)
   const [filterCity, setFilterCity] = useState('')
   const [filterSubcat, setFilterSubcat] = useState('')
   const [filterMinPrice, setFilterMinPrice] = useState('')
@@ -231,6 +235,7 @@ const [featuredListings, setFeaturedListings] = useState<any[]>([])
     { key:'classifieds',name:'Classifieds' },
     { key:'machinery',  name:'Machinery' },
     { key:'jobs',       name:'Jobs' },
+    { key:'discover',   name:'Discover', label:'Discover Ethiopia' },
   ]
 
   useEffect(()=>{
@@ -254,8 +259,10 @@ const [featuredListings, setFeaturedListings] = useState<any[]>([])
   },[activeCat])
 
   useEffect(()=>{
-    setFilterCity('')
-    setFilterSubcat('')
+    const pending = pendingFilters.current
+    pendingFilters.current = {}
+    setFilterCity(pending.city || '')
+    setFilterSubcat(pending.subcat || '')
     setFilterMinPrice('')
     setFilterMaxPrice('')
     setFilterSort('newest')
@@ -304,7 +311,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
 
   const toggleSave = async (id:string,e:React.MouseEvent) => {
     e.stopPropagation()
-    if(!user) { window.location.href='/login'; return }
+    if(!user) { window.location.href=`/${locale}/login`; return }
     const supabase = createClient()
     const isSaved = saved.has(id)
     setSaved(prev=>{ const n=new Set(prev); isSaved?n.delete(id):n.add(id); return n })
@@ -335,30 +342,54 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
     setSearch('')
   }
 
+  const scrollToResults = () => { const el=document.getElementById('results'); if(el) el.scrollIntoView({behavior:'smooth'}) }
+  const openCategory = (cat:string, subcat?:string) => {
+    if (cat === activeCat) { setFilterSubcat(subcat || '') }
+    else { pendingFilters.current = { subcat }; setActiveCat(cat) }
+    setTimeout(scrollToResults, 50)
+  }
+  const openCity = (city:string) => { setFilterCity(city); setTimeout(scrollToResults, 50) }
+
+  // The nav clips its children (decorative corners), so the AI panel is positioned
+  // against the viewport instead of inside the nav.
+  useEffect(()=>{
+    if (!aiOpen) return
+    const place = () => {
+      const r = aiAnchorRef.current?.getBoundingClientRect()
+      if (r && r.width > 0) setAiPos({ top: r.bottom + 6, left: r.left, width: r.width })
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, { passive: true })
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place) }
+  }, [aiOpen])
+
+  const priceRangeInvalid = !!filterMinPrice && !!filterMaxPrice && Number(filterMinPrice) > Number(filterMaxPrice)
+
   const hasActiveFilters = filterCity || filterSubcat || filterMinPrice || filterMaxPrice || filterPurpose || filterBeds || filterBaths || filterFurnished || filterMake || filterFuel || filterTransmission || filterMinYear || filterCondition || filterEmployment || filterField || search
 
   let filtered = listings.filter(l => {
     if (search && !l.title?.toLowerCase().includes(search.toLowerCase())) return false
     if (filterCity && l.city !== filterCity) return false
-    if (filterSubcat && l.subcategory !== filterSubcat) return false
-    if (filterMinPrice && Number(l.price_label?.replace(/[^0-9]/g,'')) < Number(filterMinPrice)) return false
-    if (filterMaxPrice && Number(l.price_label?.replace(/[^0-9]/g,'')) > Number(filterMaxPrice)) return false
+    if (filterSubcat && !subcatMatches(l.subcategory, filterSubcat)) return false
+    if (filterMinPrice && !priceRangeInvalid && priceInEtb(l as any) < Number(filterMinPrice)) return false
+    if (filterMaxPrice && !priceRangeInvalid && priceInEtb(l as any) > Number(filterMaxPrice)) return false
     if (filterPurpose && !(l.subcategory||'').toLowerCase().includes(filterPurpose.toLowerCase())) return false
-    if (filterBeds && String((l as any).bedrooms||'') !== filterBeds) return false
-    if (filterBaths && String((l as any).bathrooms||'') !== filterBaths) return false
+    if (filterBeds && !(parseInt(String((l as any).bedrooms||'0'),10) >= Number(filterBeds))) return false
+    if (filterBaths && !(parseInt(String((l as any).bathrooms||'0'),10) >= Number(filterBaths))) return false
     if (filterFurnished && String((l as any).furnished||'') !== filterFurnished) return false
-    if (filterMake && (l as any).make !== filterMake) return false
+    if (filterMake && !makeMatches((l as any).make, filterMake)) return false
     if (filterFuel && (l as any).fuel_type !== filterFuel) return false
     if (filterTransmission && (l as any).transmission !== filterTransmission) return false
     if (filterMinYear && Number((l as any).year||0) < Number(filterMinYear)) return false
     if (filterCondition && (l as any).condition !== filterCondition) return false
     if (filterEmployment && (l as any).employment_type !== filterEmployment) return false
-    if (filterField && l.subcategory !== filterField) return false
+    if (filterField && !subcatMatches(l.subcategory, filterField)) return false
     return true
   })
 
-  if (filterSort === 'price_asc') filtered = [...filtered].sort((a,b) => Number(a.price_label?.replace(/[^0-9]/g,'')) - Number(b.price_label?.replace(/[^0-9]/g,'')))
-  if (filterSort === 'price_desc') filtered = [...filtered].sort((a,b) => Number(b.price_label?.replace(/[^0-9]/g,'')) - Number(a.price_label?.replace(/[^0-9]/g,'')))
+  if (filterSort === 'price_asc') filtered = [...filtered].sort((a,b) => priceInEtb(a as any) - priceInEtb(b as any))
+  if (filterSort === 'price_desc') filtered = [...filtered].sort((a,b) => priceInEtb(b as any) - priceInEtb(a as any))
 
   const Card = ({l}:{l:Listing}) => {
     const imgs = l.image_urls?.length ? l.image_urls : IMGS[l.category]||[]
@@ -367,7 +398,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
       <div onClick={()=>window.location.href=`/${locale}/listing/${l.id}`}
         style={{background:'#fff',borderRadius:'12px',overflow:'hidden',border:'1px solid #F3F4F6',cursor:'pointer',transition:'box-shadow .15s'}}>
         <div style={{position:'relative',height:'180px',background:'#F9FAFB'}}>
-          {img && <img src={img} alt={l.title} loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover'}}/>}
+          {img && <img src={img} alt={l.title} loading="lazy" decoding="async" onError={e=>{const el=e.currentTarget;const fb=(IMGS[l.category]||[])[0];if(fb&&el.dataset.fb!=='1'){el.dataset.fb='1';el.src=fb}else{el.style.visibility='hidden'}}} style={{width:'100%',height:'100%',objectFit:'cover'}}/>}
           <div style={{position:'absolute',bottom:'8px',left:'8px',background:'rgba(0,0,0,0.7)',color:'white',fontSize:'12px',fontWeight:700,padding:'3px 8px',borderRadius:'6px'}}>
             {l.price_label}
           </div>
@@ -386,7 +417,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
         </div>
         <div style={{padding:'10px 12px 12px'}}>
           <div style={{fontSize:'13px',fontWeight:600,color:'#111',marginBottom:'3px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{l.title}</div>
-          <div style={{fontSize:'11px',color:'#6B7280',marginBottom:'8px'}}>{l.neighbourhood}, {l.city}</div>
+          <div style={{fontSize:'11px',color:'#6B7280',marginBottom:'8px'}}>{formatLocation(l.neighbourhood, l.city)}</div>
           {(() => {
             const beds=(l as any).bedrooms, baths=(l as any).bathrooms, area=(l as any).area_sqm
             if(!beds && !baths && !area) return null
@@ -407,7 +438,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
               </a>
             )
             return (
-              <a href={`tel:${phone}`} onClick={(e)=>e.stopPropagation()}
+              <a href={telHref(phone)} onClick={(e)=>e.stopPropagation()}
                 style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',width:'100%',background:'#fff',color:'#111',fontSize:'12px',fontWeight:700,padding:'8px',borderRadius:'8px',textDecoration:'none',fontFamily:'inherit',border:'1px solid #E5E7EB'}}>
                 📞 Call
               </a>
@@ -509,12 +540,13 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           </select></div>
       </>)}
       <div>
-        <label style={filterLabel}>Price (ETB)</label>
+        <label style={filterLabel}>{activeCat==='Jobs' ? 'Salary (ETB)' : 'Price (ETB)'}</label>
         <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
           <input type="text" inputMode="numeric" placeholder="Min" value={filterMinPrice} onChange={e=>setFilterMinPrice(e.target.value.replace(/[^0-9]/g,''))} style={{...filterInput,width:'50%'}} />
           <span style={{color:'#9CA3AF',fontSize:'12px'}}>—</span>
           <input type="text" inputMode="numeric" placeholder="Max" value={filterMaxPrice} onChange={e=>setFilterMaxPrice(e.target.value.replace(/[^0-9]/g,''))} style={{...filterInput,width:'50%'}} />
         </div>
+        {priceRangeInvalid && <div style={{fontSize:'11px',color:'#B45309',marginTop:'6px'}}>Min is higher than max — price range ignored.</div>}
       </div>
       {hasActiveFilters && (
         <div style={{display:'flex',flexWrap:'wrap',gap:'6px'}}>
@@ -634,14 +666,14 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           <button className="nav-ai-pill" onClick={() => { if (search.trim()) askAI(search); else setAiOpen(o => !o) }} style={{ display:'inline-flex', alignItems:'center', gap:'6px', height:'38px', padding:'0 12px', borderRadius:'8px', background:'#fff', border:'1px solid #E5E7EB', color:'#111', fontSize:'12px', fontWeight:600, cursor:'pointer', whiteSpace:'nowrap', fontFamily:'inherit', flexShrink:0 }}>
             <span style={{ fontSize:'15px', lineHeight:0 }}>✦</span> AI Assistant
           </button>
-          <div className="nav-search" style={{flex:1,maxWidth:'640px',position:'relative'}}>
-            <input value={search} onChange={e=>setSearch(e.target.value)}
+          <div className="nav-search" ref={aiAnchorRef} style={{flex:1,maxWidth:'640px',position:'relative'}}>
+            <input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter') scrollToResults() }}
               placeholder={t('nav.search')}
               style={{width:'100%',padding:'9px 14px 9px 38px',border:'1.5px solid #E5E7EB',borderRadius:'10px',fontSize:'13px',outline:'none',fontFamily:'inherit'}}/>
             <span style={{position:'absolute',left:'12px',top:'50%',transform:'translateY(-50%)',color:'#9CA3AF',fontSize:'14px'}}>⌕</span>
           
-            {aiOpen && (
-              <div style={{ position:'absolute', top:'calc(100% + 6px)', left:0, right:0, background:'#fff', border:'1px solid #C7C4F5', borderRadius:'12px', boxShadow:'0 10px 32px rgba(0,0,0,0.14)', zIndex:9999, display:'flex', flexDirection:'column', overflow:'hidden' }}>
+            {aiOpen && aiPos && (
+              <div style={{ position:'fixed', top:aiPos.top, left:aiPos.left, width:aiPos.width, background:'#fff', border:'1px solid #C7C4F5', borderRadius:'12px', boxShadow:'0 10px 32px rgba(0,0,0,0.14)', zIndex:9999, display:'flex', flexDirection:'column', overflow:'hidden' }}>
                 <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 14px', borderBottom:'1px solid #eee', background:'#F7F7FB' }}>
                   <span style={{ display:'inline-flex', alignItems:'center', gap:'7px', fontSize:'13px', fontWeight:600, color:'#111' }}><span style={{ color:'#4F46E5', fontSize:'15px' }}>✦</span> Ethiofy AI</span>
                   <span onClick={() => setAiOpen(false)} style={{ cursor:'pointer', color:'#999', fontSize:'18px', lineHeight:1 }}>×</span>
@@ -704,7 +736,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                 </select></div>
               {activeCat==='All' && <>
                 <div><label style={heroLbl}>Category</label>
-                  <select value={filterSubcat} onChange={e=>setFilterSubcat(e.target.value)} style={heroField}>
+                  <select value="" onChange={e=>{ if(e.target.value) openCategory(e.target.value) }} style={heroField}>
                     <option value="">All categories</option>{['Properties','Vehicles','Machinery','Classifieds','Jobs'].map(o=><option key={o} value={o}>{o}</option>)}
                   </select></div>
                 <div><label style={heroLbl}>Min price</label>
@@ -821,7 +853,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                   <option value="">All cities</option>{CITIES.map(c=><option key={c} value={c}>{c}</option>)}
                 </select></div>
               <div><label style={heroLbl}>Keyword</label>
-                <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t('nav.search')} style={heroField}/></div>
+                <input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter') scrollToResults() }} placeholder={t('nav.search')} style={heroField}/></div>
               <button onClick={()=>{const el=document.getElementById('results');if(el)el.scrollIntoView({behavior:'smooth'})}}
                 style={{height:'30px',background:'#fff',color:'#111',border:'1px solid #E5E7EB',borderRadius:'8px',padding:'0 14px',fontSize:'13px',fontWeight:700,cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap'}}>
                 ⌕ {t('nav.searchBtn')}
@@ -842,16 +874,16 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
             <div className="browse-box" style={{background:'#fff',borderRadius:'14px',border:'1px solid #F3F4F6',padding:'20px 24px',marginBottom:'24px'}}>
               <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'16px'}}>
                 <h2 style={{fontSize:'15px',fontWeight:700,color:'#111'}}>{t('home.browse')}</h2>
-                <span style={{fontSize:'12px',color:'#6B7280',cursor:'pointer'}}>{t('home.seeAll')}</span>
+                <a href={`/${locale}/discover`} style={{fontSize:'12px',color:'#6B7280',textDecoration:'none'}}>🇪🇹 Discover Ethiopia →</a>
               </div>
               <div className="browse-grid" style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:'16px'}}>
                 {POPULAR.map(cat=>(
-                  <div key={cat.key} onClick={()=>setActiveCat(cat.name)} style={{cursor:'pointer'}}>
+                  <div key={cat.key} onClick={()=>openCategory(cat.name)} style={{cursor:'pointer'}}>
                     <div style={{fontSize:'12px',fontWeight:700,color:'#111',marginBottom:'6px'}}>
                       {t('cats.' + cat.key)}
                     </div>
                     {cat.items.map(item=>(
-                      <div key={item} style={{fontSize:'11px',color:'#6B7280',marginBottom:'4px'}}>{item}</div>
+                      <div key={item} onClick={e=>{e.stopPropagation();openCategory(cat.name,item)}} style={{fontSize:'11px',color:'#6B7280',marginBottom:'4px'}}>{item}</div>
                     ))}
                     <div style={{fontSize:'11px',color:'#2563EB',fontWeight:600,marginTop:'8px'}}>
                       {t('home.viewAll')} →
@@ -865,7 +897,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'14px'}}>
               <div>
                 <h2 style={{fontSize:'15px',fontWeight:700,color:'#111',margin:0,display:'inline'}}>{(TABS.find(x=>x.name===activeCat) as any)?.label || activeCat}</h2>
-                <span style={{fontSize:'12px',color:'#9CA3AF',marginLeft:'8px'}}>{filtered.length} {t('home.available')}</span>
+                <span style={{fontSize:'12px',color:'#9CA3AF',marginLeft:'8px'}}>{filtered.length===1 ? '1 listing available' : `${filtered.length} ${t('home.available')}`}</span>
               </div>
               <button onClick={()=>setActiveCat('All')} style={{fontSize:'12px',color:'#6B7280',background:'none',border:'none',cursor:'pointer',fontFamily:'inherit'}}>← Back</button>
             </div>
@@ -873,7 +905,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           {loading ? (
             <div style={{textAlign:'center',padding:'60px',color:'#9CA3AF',background:'#fff',borderRadius:'12px'}}>{t('home.loading')}</div>
           ) : filtered.length===0 ? (
-            <div style={{textAlign:'center',padding:'60px',color:'#9CA3AF',background:'#fff',borderRadius:'12px'}}>{t('home.none')}</div>
+            <div style={{textAlign:'center',padding:'60px',color:'#9CA3AF',background:'#fff',borderRadius:'12px'}}>{hasActiveFilters ? <>No listings match your search. <button onClick={clearFilters} style={{color:'#2563EB',background:'none',border:'none',cursor:'pointer',fontFamily:'inherit',fontSize:'inherit',fontWeight:600}}>Clear filters</button></> : t('home.none')}</div>
           ) : activeCat==='All' ? (
             POPULAR.map(cat=>{
               const items=filtered.filter(l=>(l.category||'').trim().toLowerCase()===cat.name.trim().toLowerCase())
@@ -897,7 +929,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                       </div>
                     </div>
                   )}
-                  {items.length===0 && <div style={{fontSize:'13px',color:'#9CA3AF',margin:'-14px 0 22px'}}>No listings yet — be the first to post.</div>}
+                  {items.length===0 && <div style={{fontSize:'13px',color:'#9CA3AF',margin:'-14px 0 22px'}}>{hasActiveFilters ? 'No matches in this category.' : 'No listings yet — be the first to post.'}</div>}
                   {banner}
                 </div>
               )
@@ -928,25 +960,26 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           <div style={{fontSize:'15px',fontWeight:900,color:'#111',letterSpacing:'2px',marginBottom:'4px'}}>ETHIOFY</div>
           <div style={{fontSize:'11px',color:'#9CA3AF',letterSpacing:'1.5px',marginBottom:'24px'}}>ETHIOPIA'S #1 MARKETPLACE · የኢትዮጵያ ቁጥር 1 ገበያ</div>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:'24px',marginBottom:'28px'}}>
-            {[
-              {title:t('footer.company'), links:['About Us','Careers','Advertise with Us','Legal Hub']},
-              {title:t('footer.ethiopia'),links:['Addis Ababa','Hawassa','Bahir Dar','Dire Dawa']},
-              {title:t('footer.support'), links:['Help Center','Contact Us','Safety Tips','Report Listing']},
-              {title:t('footer.follow'),  links:['Facebook','Telegram','Instagram','TikTok']},
-              {title:'Languages',         links:['English','አማርኛ']},
-            ].map(col=>(
+            {([
+              {title:t('footer.company'), links:[['About Us','about'],['Careers','careers'],['Advertise with Us','advertise'],['Legal Hub','legal']]},
+              {title:t('footer.support'), links:[['Help Center','help'],['Contact Us','contact'],['Safety Tips','safety'],['Terms of Use','terms']]},
+            ] as {title:string, links:string[][]}[]).map(col=>(
               <div key={col.title}>
                 <div style={{fontSize:'10px',fontWeight:700,textTransform:'uppercase',letterSpacing:'1.5px',color:'#9CA3AF',marginBottom:'10px'}}>{col.title}</div>
-                {col.links.map(l=><div key={l} style={{fontSize:'13px',color:'#6B7280',marginBottom:'7px',cursor:'pointer'}}>{l}</div>)}
+                {col.links.map(([label,path])=><a key={path} href={`/${locale}/${path}`} style={{display:'block',fontSize:'13px',color:'#6B7280',marginBottom:'7px',textDecoration:'none'}}>{label}</a>)}
               </div>
             ))}
+            <div>
+              <div style={{fontSize:'10px',fontWeight:700,textTransform:'uppercase',letterSpacing:'1.5px',color:'#9CA3AF',marginBottom:'10px'}}>{t('footer.ethiopia')}</div>
+              {['Addis Ababa','Hawassa','Bahir Dar','Dire Dawa'].map(c=><button key={c} onClick={()=>openCity(c)} style={{display:'block',fontSize:'13px',color:'#6B7280',marginBottom:'7px',background:'none',border:'none',padding:0,cursor:'pointer',fontFamily:'inherit',textAlign:'inherit'}}>{c}</button>)}
+            </div>
+            <div>
+              <div style={{fontSize:'10px',fontWeight:700,textTransform:'uppercase',letterSpacing:'1.5px',color:'#9CA3AF',marginBottom:'10px'}}>Languages</div>
+              {[['English','en'],['አማርኛ','am'],['العربية','ar'],['Français','fr']].map(([label,code])=><a key={code} href={`/${code}`} style={{display:'block',fontSize:'13px',color:'#6B7280',marginBottom:'7px',textDecoration:'none'}}>{label}</a>)}
+            </div>
           </div>
           <div style={{borderTop:'1px solid #EBEBEB',paddingTop:'16px',display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'8px'}}>
             <span style={{color:'#9CA3AF',fontSize:'12px'}}>© 2026 Ethiofy</span>
-            <div style={{display:'flex',gap:'8px'}}>
-              <button style={{background:'#111',color:'white',fontSize:'11px',fontWeight:700,padding:'5px 14px',borderRadius:'7px',cursor:'pointer',border:'none',fontFamily:'inherit'}}>App Store</button>
-              <button style={{background:'#374151',color:'white',fontSize:'11px',fontWeight:700,padding:'5px 14px',borderRadius:'7px',cursor:'pointer',border:'none',fontFamily:'inherit'}}>Google Play</button>
-            </div>
           </div>
         </div>
       </footer>

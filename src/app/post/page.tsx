@@ -62,7 +62,7 @@ export default function Post() {
         contact_name: name, contact_phone: phone, status: 'active', image_urls
       })
       if (dbErr) { setError('Failed to save. Please try again.'); setLoading(false); setStatus(''); return }
-      setStatus('🎉 Your listing is live on HagerHub!')
+      setStatus('🎉 Your listing is live on Ethiofy!')
       setTimeout(() => router.push('/'), 2000)
     } catch {
       setError('Something went wrong. Please try again.')
@@ -194,7 +194,7 @@ export default function Post() {
         <span style={{fontSize:'24px'}}>🤖</span>
         <div>
           <div style={{fontSize:'13px',fontWeight:700,color:'#078754',marginBottom:'3px'}}>AI-powered content moderation</div>
-          <div style={{fontSize:'12px',color:'#555',lineHeight:1.5}}>Every listing is reviewed by Claude AI before going live. This keeps HagerHub safe for all Ethiopian users.</div>
+          <div style={{fontSize:'12px',color:'#555',lineHeight:1.5}}>Every listing is reviewed by Claude AI before going live. This keeps Ethiofy safe for all Ethiopian users.</div>
         </div>
       </div>
 

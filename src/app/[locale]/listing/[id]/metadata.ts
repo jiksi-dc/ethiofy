@@ -5,7 +5,7 @@ export async function generateMetadata({ params }: { params: Promise<{id: string
   const { id } = await params
   const supabase = createClient()
   const { data } = await supabase.from('listings').select('title,description,price_label,city,category,image_urls').eq('id', id).single()
-  if (!data) return { title: 'Listing | HagerHub' }
+  if (!data) return { title: 'Listing | Ethiofy' }
   const img = data.image_urls?.[0]
   return {
     title: `${data.title} — ${data.price_label}`,

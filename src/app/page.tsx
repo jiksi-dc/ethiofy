@@ -83,7 +83,7 @@ export default function Home() {
         <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'14px',marginBottom:'10px',position:'relative'}}>
           <img src="/lion.jpg" alt="lion" style={{width:'54px',height:'54px',borderRadius:'50%',objectFit:'cover',objectPosition:'center 15%',border:'2.5px solid rgba(252,221,9,0.6)',boxShadow:'0 0 30px rgba(252,221,9,0.15)',flexShrink:0}}/>
           <div style={{textAlign:'left'}}>
-            <div style={{fontSize:'30px',fontWeight:900,color:'#111',letterSpacing:'2px',lineHeight:1}}>HAGERHUB</div>
+            <div style={{fontSize:'30px',fontWeight:900,color:'#111',letterSpacing:'2px',lineHeight:1}}>ETHIOFY</div>
             <div style={{fontSize:'9px',color:'rgba(0,0,0,0.5)',letterSpacing:'2px',textTransform:'uppercase',marginTop:'3px',fontWeight:700}}>Ethiopia's #1 Marketplace · ሃገር ሃብ</div>
           </div>
         </div>
@@ -263,7 +263,7 @@ export default function Home() {
 
       <section style={{margin:'0 16px 24px',background:'linear-gradient(135deg,#090909,#191919)',borderRadius:'22px',padding:'30px 22px',textAlign:'center'}}>
         <div style={{fontSize:'48px',marginBottom:'14px'}}>📲</div>
-        <h3 style={{fontSize:'24px',fontWeight:900,color:'white',marginBottom:'8px'}}>HagerHub on your phone</h3>
+        <h3 style={{fontSize:'24px',fontWeight:900,color:'white',marginBottom:'8px'}}>Ethiofy on your phone</h3>
         <p style={{color:'rgba(255,255,255,0.45)',fontSize:'14px',margin:'0 0 24px',lineHeight:1.6}}>Buy, sell and connect from anywhere in Ethiopia</p>
         <div style={{display:'flex',gap:'12px',justifyContent:'center'}}>
           <button style={{background:'white',color:'#111',border:'none',borderRadius:'14px',padding:'14px 24px',fontSize:'14px',fontWeight:800,cursor:'pointer'}}>🍎 App Store</button>
@@ -275,7 +275,7 @@ export default function Home() {
         <div style={{display:'flex',alignItems:'center',gap:'12px',marginBottom:'24px',paddingBottom:'20px',borderBottom:'1px solid rgba(255,255,255,0.06)'}}>
           <img src="/lion.jpg" alt="lion" style={{width:'42px',height:'42px',borderRadius:'50%',objectFit:'cover',border:'1.5px solid rgba(255,255,255,0.15)'}}/>
           <div>
-            <div style={{fontSize:'18px',fontWeight:900,color:'white',letterSpacing:'1.5px'}}>HAGERHUB</div>
+            <div style={{fontSize:'18px',fontWeight:900,color:'white',letterSpacing:'1.5px'}}>ETHIOFY</div>
             <div style={{fontSize:'10px',color:'rgba(255,255,255,0.25)',letterSpacing:'1px'}}>The Hub of the Homeland · ሃገር ሃብ</div>
           </div>
         </div>
@@ -293,7 +293,7 @@ export default function Home() {
           ))}
         </div>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',borderTop:'1px solid rgba(255,255,255,0.05)',paddingTop:'18px'}}>
-          <span style={{color:'rgba(255,255,255,0.12)',fontSize:'11px'}}>© 2025 HagerHub · Jiksi Michael</span>
+          <span style={{color:'rgba(255,255,255,0.12)',fontSize:'11px'}}>© 2025 Ethiofy · Jiksi Michael</span>
           <div style={{display:'flex',height:'3px',width:'42px',borderRadius:'2px',overflow:'hidden'}}>
             <div style={{flex:1,background:'#078754'}}/><div style={{flex:1,background:'#FCDD09'}}/><div style={{flex:1,background:'#EF2118'}}/>
           </div>
