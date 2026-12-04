@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase'
 import { MetadataRoute } from 'next'
 
-const BASE = 'https://hagerhub.vercel.app'
+const BASE = 'https://www.ethiofy.com'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createClient()
