@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   }
 
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' })
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://hagerhub.vercel.app'
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.ethiofy.com'
 
   const session = await stripe.checkout.sessions.create({
     payment_method_types: ['card'],
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
         currency: 'usd',
         product_data: {
           name: selected.name,
-          description: `Boost your listing on HagerHub for ${selected.days} days`,
+          description: `Boost your listing on Ethiofy for ${selected.days} days`,
         },
         unit_amount: selected.price,
       },
