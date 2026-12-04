@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { formatLocation } from '@/lib/listing-utils'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
@@ -180,7 +181,7 @@ export default function SellerProfile() {
                   </div>
                   <div style={{padding:'10px 12px 12px'}}>
                     <div style={{fontSize:'13px',fontWeight:600,color:'#111',marginBottom:'3px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{l.title}</div>
-                    <div style={{fontSize:'11px',color:'#6B7280'}}>{l.neighbourhood}, {l.city}</div>
+                    <div style={{fontSize:'11px',color:'#6B7280'}}>{formatLocation(l.neighbourhood, l.city)}</div>
                   </div>
                 </div>
               )
