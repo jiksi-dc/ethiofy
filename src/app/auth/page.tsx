@@ -54,7 +54,7 @@ export default function Auth() {
         <div style={{textAlign:'center',marginBottom:'28px'}}>
           <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'10px',marginBottom:'6px'}}>
             <img src="/lion.jpg" alt="lion" style={{width:'40px',height:'40px',borderRadius:'50%',objectFit:'cover',objectPosition:'center 15%',border:'2px solid #ddd'}}/>
-            <span style={{fontSize:'26px',fontWeight:800,letterSpacing:'2px',color:'#111'}}>HAGERHUB</span>
+            <span style={{fontSize:'26px',fontWeight:800,letterSpacing:'2px',color:'#111'}}>ETHIOFY</span>
           </div>
           <div style={{fontSize:'12px',color:'#aaa'}}>The Hub of the Homeland</div>
         </div>
@@ -101,7 +101,7 @@ export default function Auth() {
             </div>
           </div>
         )}
-        <div style={{textAlign:'center',fontSize:'11px',color:'#ccc',marginTop:'20px'}}>By continuing you agree to HagerHub Terms & Privacy Policy</div>
+        <div style={{textAlign:'center',fontSize:'11px',color:'#ccc',marginTop:'20px'}}>By continuing you agree to Ethiofy Terms & Privacy Policy</div>
       </div>
     </div>
   )
