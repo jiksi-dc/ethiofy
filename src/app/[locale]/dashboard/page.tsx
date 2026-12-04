@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { formatLocation } from '@/lib/listing-utils'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
@@ -120,7 +121,7 @@ export default function Dashboard() {
           onClick={() => window.location.href = `/${locale}/listing/${l.id}`}>
           {img && <img src={img} alt={l.title} style={{width:'100%',height:'100%',objectFit:'contain'}}/>}
           <div style={{position:'absolute',top:'8px',left:'8px',background: isSold ? '#6B7280' : '#2563EB',color:'white',fontSize:'10px',fontWeight:600,padding:'2px 7px',borderRadius:'5px'}}>
-            {isSold ? 'SOLD' : l.subcategory || l.category}
+            {isSold ? 'SOLD' : (l.status && l.status.toLowerCase() !== 'active') ? l.status.toUpperCase() : l.subcategory || l.category}
           </div>
           <div style={{position:'absolute',bottom:'8px',left:'8px',background:'rgba(0,0,0,0.7)',color:'white',fontSize:'11px',fontWeight:700,padding:'2px 8px',borderRadius:'5px'}}>
             {l.price_label}
@@ -128,7 +129,7 @@ export default function Dashboard() {
         </div>
         <div style={{padding:'10px 12px'}}>
           <div style={{fontSize:'13px',fontWeight:600,color:'#111',marginBottom:'2px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{l.title}</div>
-          <div style={{fontSize:'11px',color:'#9CA3AF',marginBottom:'10px'}}>{l.neighbourhood}, {l.city} · {new Date(l.created_at).toLocaleDateString()}</div>
+          <div style={{fontSize:'11px',color:'#9CA3AF',marginBottom:'10px'}}>{formatLocation(l.neighbourhood, l.city)} · {new Date(l.created_at).toLocaleDateString()}</div>
           <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
             <button onClick={() => window.location.href = `/${locale}/listing/${l.id}`}
               style={{fontSize:'11px',padding:'5px 10px',borderRadius:'7px',border:'1px solid #E5E7EB',background:'#fff',cursor:'pointer',fontFamily:'inherit',color:'#374151'}}>
