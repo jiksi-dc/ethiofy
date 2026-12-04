@@ -4,7 +4,7 @@ export async function POST(request: NextRequest) {
   try {
     const { title, description, category, price } = await request.json()
 
-    const prompt = `You are a content moderator for HagerHub, Ethiopia's #1 marketplace. 
+    const prompt = `You are a content moderator for Ethiofy, Ethiopia's #1 marketplace. 
 Analyze this listing and determine if it should be approved or rejected.
 
 Listing Details:
