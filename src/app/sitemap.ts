@@ -5,10 +5,10 @@ const BASE = 'https://www.ethiofy.com'
 export const revalidate = 3600
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let listings: { id: string; updated_at: string }[] = []
+  let listings: { id: string; created_at: string }[] = []
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/listings?status=eq.active&select=id,updated_at&order=updated_at.desc&limit=1000`,
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/listings?status=eq.active&select=id,created_at&order=created_at.desc&limit=1000`,
       {
         headers: {
           apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -22,7 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const listingUrls: MetadataRoute.Sitemap = listings.map(l => ({
     url: `${BASE}/en/listing/${l.id}`,
-    lastModified: new Date(l.updated_at),
+    lastModified: new Date(l.created_at),
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }))
