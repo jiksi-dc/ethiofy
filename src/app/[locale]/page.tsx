@@ -385,7 +385,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           )}
         </div>
         <div style={{padding:'10px 12px 12px'}}>
-          <div style={{fontSize:'13px',fontWeight:600,color:'#111',marginBottom:'3px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{l.title}</div>
+          <a href={`/${locale}/listing/${l.id}`} onClick={(e)=>e.stopPropagation()} style={{display:'block',fontSize:'13px',fontWeight:600,color:'#111',marginBottom:'3px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',textDecoration:'none'}}>{l.title}</a>
           <div style={{fontSize:'11px',color:'#6B7280',marginBottom:'8px'}}>{l.neighbourhood}, {l.city}</div>
           {(() => {
             const beds=(l as any).bedrooms, baths=(l as any).bathrooms, area=(l as any).area_sqm
