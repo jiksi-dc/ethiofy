@@ -10,13 +10,13 @@
     "theme_color": "#111111",
     "icons": [
         {
-            "src": "/brand/ethiofy-app-icon-192.png",
+            "src": "/icon.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/brand/ethiofy-app-icon-512.png",
+            "src": "/icon.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
