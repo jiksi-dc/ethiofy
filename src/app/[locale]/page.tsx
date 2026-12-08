@@ -152,7 +152,7 @@ style={{background:'#fff',borderRadius:'14px',overflow:'hidden',border:'1px soli
 </span>
 {l.subcategory && <span style={{fontSize:'10px',color:'#9CA3AF'}}>{l.subcategory}</span>}
 </div>
-<div style={{fontSize:'13px',fontWeight:700,color:'#111',marginBottom:'3px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{l.title}</div>
+<a href={`/${locale}/listing/${l.id}`} onClick={(e)=>e.stopPropagation()} style={{display:'block',fontSize:'13px',fontWeight:700,color:'#111',marginBottom:'3px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',textDecoration:'none'}}>{l.title}</a>
 <div style={{fontSize:'11px',color:'#6B7280'}}>{l.city}{l.event_time?' · '+l.event_time:''}</div>
 </div>
 <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginTop:'8px'}}>
@@ -357,8 +357,10 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
     return true
   })
 
-  if (filterSort === 'price_asc') filtered = [...filtered].sort((a,b) => Number(a.price_label?.replace(/[^0-9]/g,'')) - Number(b.price_label?.replace(/[^0-9]/g,'')))
-  if (filterSort === 'price_desc') filtered = [...filtered].sort((a,b) => Number(b.price_label?.replace(/[^0-9]/g,'')) - Number(a.price_label?.replace(/[^0-9]/g,'')))
+  const USD_TO_ETB = 161.8 // approx rate, only to order mixed-currency prices
+  const priceETB = (l:any) => { const amt = Number(l.price_amount) || Number(String(l.price_label||'').replace(/[^0-9.]/g,'')) || 0; return String(l.price_currency||'').toUpperCase()==='USD' ? amt*USD_TO_ETB : amt }
+  if (filterSort === 'price_asc') filtered = [...filtered].sort((a,b) => priceETB(a) - priceETB(b))
+  if (filterSort === 'price_desc') filtered = [...filtered].sort((a,b) => priceETB(b) - priceETB(a))
 
   const Card = ({l}:{l:Listing}) => {
     const imgs = l.image_urls?.length ? l.image_urls : IMGS[l.category]||[]
