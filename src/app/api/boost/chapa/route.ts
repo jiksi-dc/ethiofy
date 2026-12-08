@@ -20,8 +20,8 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Local payment not configured yet.' }, { status: 503 })
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://hagerhub.vercel.app'
-  const tx_ref = `hagerhub-${listing_id}-${tier}-${Date.now()}`
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.ethiofy.com'
+  const tx_ref = `ethiofy-${listing_id}-${tier}-${Date.now()}`
 
   const res = await fetch('https://api.chapa.co/v1/transaction/initialize', {
     method: 'POST',
@@ -32,8 +32,8 @@ export async function POST(req: NextRequest) {
     body: JSON.stringify({
       amount: String(selected.amount),
       currency: 'ETB',
-      email: email || 'noreply@hagerhub.app',
-      first_name: first_name || 'HagerHub',
+      email: email || 'noreply@ethiofy.com',
+      first_name: first_name || 'Ethiofy',
       last_name: last_name || 'User',
       tx_ref,
       callback_url: `${baseUrl}/api/boost/chapa/verify?tx_ref=${tx_ref}&listing_id=${listing_id}&tier=${tier}`,
