@@ -15,10 +15,10 @@ openGraph: {
 siteName: 'Ethiofy',
 type: 'website',
 locale: 'en_ET',
-url: 'https://hagerhub.vercel.app',
-images: [{ url: 'https://hagerhub.vercel.app/og-image.png', width: 1200, height: 630, alt: "Ethiofy — Ethiopia's #1 Marketplace" }],
+url: 'https://www.ethiofy.com',
+images: [{ url: 'https://www.ethiofy.com/og-image.png', width: 1200, height: 630, alt: "Ethiofy — Ethiopia's #1 Marketplace" }],
 },
-twitter: { card: 'summary_large_image', site: '@hagerhub' },
+twitter: { card: 'summary_large_image', site: '@ethiofy' },
 robots: { index: true, follow: true },
 }
 
