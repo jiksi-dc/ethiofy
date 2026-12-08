@@ -1,18 +1,26 @@
-import { createClient } from '@/lib/supabase'
 import { MetadataRoute } from 'next'
 
-const BASE = 'https://hagerhub.vercel.app'
+const BASE = 'https://www.ethiofy.com'
+
+export const revalidate = 3600
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const supabase = createClient()
-  const { data: listings } = await supabase
-    .from('listings')
-    .select('id, updated_at')
-    .eq('status', 'active')
-    .order('updated_at', { ascending: false })
-    .limit(1000)
+  let listings: { id: string; updated_at: string }[] = []
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/listings?status=eq.active&select=id,updated_at&order=updated_at.desc&limit=1000`,
+      {
+        headers: {
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!}`,
+        },
+        next: { revalidate: 3600 },
+      }
+    )
+    if (res.ok) listings = await res.json()
+  } catch {}
 
-  const listingUrls = (listings || []).map(l => ({
+  const listingUrls: MetadataRoute.Sitemap = listings.map(l => ({
     url: `${BASE}/en/listing/${l.id}`,
     lastModified: new Date(l.updated_at),
     changeFrequency: 'weekly' as const,
