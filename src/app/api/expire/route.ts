@@ -35,7 +35,7 @@ async function sendReminderEmail(email: string, name: string, listing: any, days
   const body = `
 Hi ${name || 'there'},
 
-Your listing on HagerHub is expiring in ${daysLeft} day${daysLeft === 1 ? '' : 's'}:
+Your listing on Ethiofy is expiring in ${daysLeft} day${daysLeft === 1 ? '' : 's'}:
 
 "${listing.title}" — ${listing.price_label}
 Posted in: ${listing.city}
@@ -47,7 +47,7 @@ ${baseUrl}/${listing.locale || 'en'}/listing/${listing.id}
 
 Or mark it as sold from the listing page if your item has been sold.
 
-— The HagerHub Team
+— The Ethiofy Team
 Ethiopia's #1 Marketplace
 `;
 
@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
   const reminderDate = new Date(now)
   reminderDate.setDate(reminderDate.getDate() + REMINDER_DAYS_BEFORE)
 
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://hagerhub.vercel.app'
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.ethiofy.com'
 
   let expired = 0
   let reminded = 0
