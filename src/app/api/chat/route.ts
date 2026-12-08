@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     const response = await anthropic.messages.create({
       model: 'claude-opus-4-5',
       max_tokens: 1000,
-      system: `You are HagerHub AI Assistant — Ethiopia's #1 marketplace assistant.
+      system: `You are Ethiofy AI Assistant — Ethiopia's #1 marketplace assistant.
 Help users find listings, answer questions about the platform, assist buyers and sellers.
 Respond in the same language the user writes in (Amharic, Arabic, French, or English).
 Current listings:\n${listingsContext}
