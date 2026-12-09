@@ -112,7 +112,7 @@ export default function SellerProfile() {
       {sellerId === SAMPLE_OWNER_ID && (
         <div style={{background:'#FFFBEB',borderBottom:'1px solid #FDE68A'}}>
           <div style={{maxWidth:'1280px',margin:'0 auto',padding:'12px 20px',fontSize:'14px',color:'#92400E',lineHeight:1.5}}>
-            <strong>These are demo samples.</strong> They show how ads look on Ethiofy. The items are not real and are not for sale.
+            <strong>These are demo samples.</strong> They show how ads look on Ethiofy. They are not real ads, so there is nothing to buy, rent or apply for.
           </div>
         </div>
       )}
