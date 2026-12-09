@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { useTranslations, useLocale } from 'next-intl'
 import { createClient } from '@/lib/supabase'
-import { isSample, SAMPLE_LABEL } from '@/lib/samples'
+import { isSample, sampleText } from '@/lib/samples'
 import SampleBand from '@/components/SampleBand'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
@@ -73,7 +73,7 @@ const FeaturedCard = ({l, locale}: {l:any, locale:string}) => {
         <div style={{background:'linear-gradient(90deg,#B8860B,#DAA520,#B8860B)',height:'3px'}}/>
         <div style={{position:'absolute',top:'10px',right:'10px',background:'linear-gradient(135deg,#B8860B,#DAA520)',color:'white',fontSize:'9px',fontWeight:800,letterSpacing:'1px',padding:'2px 7px',borderRadius:'5px'}}>⭐ FEATURED</div>
         <div style={{height:'120px',background:'#F9FAFB',overflow:'hidden',position:'relative'}}>
-          {isSample(l) && <SampleBand/>}
+          {isSample(l) && <SampleBand locale={locale}/>}
           {img && <img src={img} alt={l.title} loading="lazy" decoding="async" onError={(e)=>{const fb=(IMGS[l.category]||[])[0]; if(fb&&e.currentTarget.src!==fb){e.currentTarget.src=fb}else{e.currentTarget.style.visibility='hidden'}}} style={{width:'100%',height:'100%',objectFit:'cover'}}/>}
         </div>
         <div style={{padding:'10px 12px'}}>
@@ -154,7 +154,7 @@ style={{background:'#fff',borderRadius:'14px',overflow:'hidden',border:'1px soli
 {isUpcoming?'Upcoming':isPast?'Past':l.subcategory}
 </span>
 {l.subcategory && <span style={{fontSize:'10px',color:'#9CA3AF'}}>{l.subcategory}</span>}
-{isSample(l) && <span style={{fontSize:'10px',fontWeight:800,background:'#B45309',color:'#fff',padding:'2px 8px',borderRadius:'10px',letterSpacing:'0.5px'}}>{SAMPLE_LABEL}</span>}
+{isSample(l) && <span style={{fontSize:'10px',fontWeight:800,background:'#B45309',color:'#fff',padding:'2px 8px',borderRadius:'10px',letterSpacing:'0.5px'}}>{sampleText(locale).band}</span>}
 </div>
 <a href={`/${locale}/listing/${l.id}`} onClick={(e)=>e.stopPropagation()} style={{display:'block',fontSize:'13px',fontWeight:700,color:'#111',marginBottom:'3px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',textDecoration:'none'}}>{l.title}</a>
 <div style={{fontSize:'11px',color:'#6B7280'}}>{l.city}{l.event_time?' · '+l.event_time:''}</div>
@@ -375,7 +375,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
       <div onClick={()=>window.location.href=`/${locale}/listing/${l.id}`}
         style={{background:'#fff',borderRadius:'12px',overflow:'hidden',border:'1px solid #F3F4F6',cursor:'pointer',transition:'box-shadow .15s'}}>
         <div style={{position:'relative',height:'180px',background:'#F9FAFB'}}>
-          {isSample(l) && <SampleBand/>}
+          {isSample(l) && <SampleBand locale={locale}/>}
           {img && <img src={img} alt={l.title} loading="lazy" decoding="async" onError={(e)=>{const fb=(IMGS[l.category]||[])[0]; if(fb&&e.currentTarget.src!==fb){e.currentTarget.src=fb}else{e.currentTarget.style.visibility='hidden'}}} style={{width:'100%',height:'100%',objectFit:'cover'}}/>}
           <div style={{position:'absolute',bottom:isSample(l)?'30px':'8px',left:'8px',background:'rgba(0,0,0,0.7)',color:'white',fontSize:'12px',fontWeight:700,padding:'3px 8px',borderRadius:'6px'}}>
             {l.price_label}
@@ -411,7 +411,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
             if(isSample(l)) return (
               <a href={`/${locale}/post`} onClick={(e)=>e.stopPropagation()}
                 style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',width:'100%',background:'#FFFBEB',color:'#92400E',fontSize:'12px',fontWeight:700,padding:'8px',borderRadius:'8px',textDecoration:'none',fontFamily:'inherit',border:'1px solid #FDE68A'}}>
-                Demo sample — post yours →
+                {sampleText(locale).cardCta}
               </a>
             )
             const phone=(l as any).contact_phone || (l as any).phone
