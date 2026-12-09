@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest } from 'next/server'
+import { sessionUser } from '../_lib/session'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -36,17 +37,26 @@ export async function GET(req: NextRequest) {
 
 // POST /api/comments
 export async function POST(req: NextRequest) {
-  const { listing_id, body, user_id, is_seller_reply, rating } = await req.json()
-  if (!listing_id || !user_id) {
-    return Response.json({ error: 'listing_id and user_id required' }, { status: 400 })
+  // The author is always the signed-in user. A user id sent by the browser is ignored.
+  const me = await sessionUser()
+  if (!me) return Response.json({ error: 'Sign in to comment' }, { status: 401 })
+  const user_id = me.id
+  const { listing_id, body, rating: rawRating } = await req.json()
+  if (!listing_id) {
+    return Response.json({ error: 'listing_id required' }, { status: 400 })
   }
+  const { data: target } = await supabase.from('listings').select('user_id').eq('id', listing_id).single()
+  if (!target) return Response.json({ error: 'Listing not found' }, { status: 404 })
+  const is_seller_reply = target.user_id === user_id
+  const r = Number(rawRating)
+  const rating = !is_seller_reply && r >= 1 && r <= 5 ? Math.round(r) : null
   if (body && body.length > 500) {
     return Response.json({ error: 'Comment too long (max 500 chars)' }, { status: 400 })
   }
 
   const { data, error } = await supabase
     .from('listing_comments')
-    .insert({ listing_id, body: body?.trim()||'', user_id, is_seller_reply: !!is_seller_reply, rating: rating||null })
+    .insert({ listing_id, body: String(body || '').trim(), user_id, is_seller_reply, rating })
     .select('id, body, rating, created_at, is_seller_reply, user_id')
     .single()
 
