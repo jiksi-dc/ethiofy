@@ -337,12 +337,14 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
 
   const hasActiveFilters = filterCity || filterSubcat || filterMinPrice || filterMaxPrice || filterPurpose || filterBeds || filterBaths || filterFurnished || filterMake || filterFuel || filterTransmission || filterMinYear || filterCondition || filterEmployment || filterField || search
 
+  const USD_TO_ETB = 161.8 // approx rate, to compare and order mixed-currency prices
+  const priceETB = (l:any) => { const amt = Number(l.price_amount) || Number(String(l.price_label||'').replace(/[^0-9.]/g,'')) || 0; return String(l.price_currency||'').toUpperCase()==='USD' ? amt*USD_TO_ETB : amt }
   let filtered = listings.filter(l => {
     if (search && !l.title?.toLowerCase().includes(search.toLowerCase())) return false
     if (filterCity && l.city !== filterCity) return false
     if (filterSubcat && l.subcategory !== filterSubcat) return false
-    if (filterMinPrice && Number(l.price_label?.replace(/[^0-9]/g,'')) < Number(filterMinPrice)) return false
-    if (filterMaxPrice && Number(l.price_label?.replace(/[^0-9]/g,'')) > Number(filterMaxPrice)) return false
+    if (filterMinPrice && priceETB(l) < Number(filterMinPrice)) return false
+    if (filterMaxPrice && priceETB(l) > Number(filterMaxPrice)) return false
     if (filterPurpose && !(l.subcategory||'').toLowerCase().includes(filterPurpose.toLowerCase())) return false
     if (filterBeds && String((l as any).bedrooms||'') !== filterBeds) return false
     if (filterBaths && String((l as any).bathrooms||'') !== filterBaths) return false
@@ -357,8 +359,6 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
     return true
   })
 
-  const USD_TO_ETB = 161.8 // approx rate, only to order mixed-currency prices
-  const priceETB = (l:any) => { const amt = Number(l.price_amount) || Number(String(l.price_label||'').replace(/[^0-9.]/g,'')) || 0; return String(l.price_currency||'').toUpperCase()==='USD' ? amt*USD_TO_ETB : amt }
   if (filterSort === 'price_asc') filtered = [...filtered].sort((a,b) => priceETB(a) - priceETB(b))
   if (filterSort === 'price_desc') filtered = [...filtered].sort((a,b) => priceETB(b) - priceETB(a))
 
