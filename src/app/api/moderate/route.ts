@@ -45,17 +45,19 @@ Respond in JSON format only:
       },
       body: JSON.stringify({
         model: 'claude-sonnet-5-5',
-        max_tokens: 500,
+        max_tokens: 2000,
         messages: [{ role: 'user', content: prompt }]
       })
     })
 
     const data = await response.json()
-    if (!response.ok || !data?.content?.[0]?.text) {
-      throw new Error(`AI service ${response.status}: ${data?.error?.type || 'no_content'} - ${data?.error?.message || 'empty response'}`)
+    const text: string = Array.isArray(data?.content) ? (data.content.find((b: any) => b?.type === 'text' && b.text)?.text || '') : ''
+    if (!response.ok || !text) {
+      const shape = Array.isArray(data?.content) ? data.content.map((b: any) => b?.type).join(',') : 'none'
+      throw new Error(`AI service ${response.status}: ${data?.error?.type || 'no_text'} - ${data?.error?.message || `stop=${data?.stop_reason} blocks=${shape}`}`)
     }
-    const text = data.content[0].text
-    const result = JSON.parse(text.replace(/```json|```/g, '').trim())
+    const cleaned = text.replace(/```json|```/g, '').trim()
+    const result = JSON.parse((cleaned.match(/\{[\s\S]*\}/) || [cleaned])[0])
 
     await logModeration({ source: 'text', approved: result.approved === true, reason: result.reason, risk_level: result.risk_level, flags: result.flags, ...submitted })
     return NextResponse.json(result)
