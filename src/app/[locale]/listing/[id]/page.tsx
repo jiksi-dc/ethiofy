@@ -359,7 +359,7 @@ const markAsSold = async () => {
       {isSample(listing) && (
         <div style={{background:'#FFFBEB',borderBottom:'1px solid #FDE68A'}}>
           <div style={{maxWidth:'1280px',margin:'0 auto',padding:'12px 20px',fontSize:'14px',color:'#92400E',lineHeight:1.5}}>
-            <strong>This is a demo sample.</strong> It shows how an ad looks on Ethiofy. This item is not real and is not for sale.
+            <strong>This is a demo sample.</strong> It shows how an ad looks on Ethiofy. It is not a real ad, so there is nothing to buy, rent or apply for.
           </div>
         </div>
       )}
