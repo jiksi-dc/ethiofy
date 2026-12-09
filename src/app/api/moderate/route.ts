@@ -51,6 +51,9 @@ Respond in JSON format only:
     })
 
     const data = await response.json()
+    if (!response.ok || !data?.content?.[0]?.text) {
+      throw new Error(`AI service ${response.status}: ${data?.error?.type || 'no_content'} - ${data?.error?.message || 'empty response'}`)
+    }
     const text = data.content[0].text
     const result = JSON.parse(text.replace(/```json|```/g, '').trim())
 
@@ -58,7 +61,7 @@ Respond in JSON format only:
     return NextResponse.json(result)
   } catch (error) {
     console.error('Moderation error:', error)
-    await logModeration({ source: 'text', approved: false, reason: 'Automatic check could not run (service error). Listing was not published.', risk_level: 'high', flags: ['moderation_error'], ...submitted })
+    await logModeration({ source: 'text', approved: false, reason: 'Automatic check could not run. Listing was not published. Cause: ' + String((error as any)?.message || error).slice(0, 400), risk_level: 'high', flags: ['moderation_error'], ...submitted })
     return NextResponse.json({ approved: false, reason: 'We could not verify this listing right now. Please try posting again in a few minutes.', risk_level: 'high', flags: ['moderation_error'] })
   }
 }
