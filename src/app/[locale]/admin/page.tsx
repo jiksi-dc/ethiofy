@@ -490,7 +490,7 @@ export default function Admin() {
 
             <div style={{ ...card, overflow: 'hidden' }}>
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '1080px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '1180px' }}>
                   <thead><tr>
                     <th style={{ ...th, width: '34px' }}>
                       <input type="checkbox" checked={shown.length > 0 && selIds.length === shown.length} onChange={e => setSelected(e.target.checked ? new Set(shown.map(l => l.id)) : new Set())} />
@@ -511,7 +511,7 @@ export default function Admin() {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                               <div onClick={() => setDetail(l)} style={{ cursor: 'pointer' }}><Thumb l={l} /></div>
                               <div style={{ minWidth: 0 }}>
-                                <div onClick={() => setDetail(l)} style={{ fontWeight: 600, maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>{l.title}</div>
+                                <div onClick={() => setDetail(l)} style={{ fontWeight: 600, maxWidth: '210px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>{l.title}</div>
                                 <div style={sub}>{l.category}{l.subcategory ? ' · ' + l.subcategory : ''} · {l.city}</div>
                                 <div style={{ display: 'flex', gap: '4px', marginTop: '3px', flexWrap: 'wrap' }}>
                                   {isNew(l.created_at) && l.user_id !== OWNER_ID && <span style={pill('#ECFDF3', '#067647')}>NEW</span>}
@@ -524,9 +524,9 @@ export default function Admin() {
                           <td style={td}>{l.price_label}</td>
                           <td style={td}><span style={statusPill(st)}>{st}</span></td>
                           <td style={td}>{fmt(l.views || 0)}</td>
-                          <td style={td}><div style={{ whiteSpace: 'nowrap' }}>{ago(l.created_at)}</div><div style={sub}>{dateStr(l.created_at)}</div></td>
+                          <td style={td}><div style={{ whiteSpace: 'nowrap' }}>{ago(l.created_at)}</div>{ago(l.created_at) !== dateStr(l.created_at) && <div style={sub}>{dateStr(l.created_at)}</div>}</td>
                           <td style={td}>
-                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'nowrap' }}>
                               <button onClick={() => setDetail(l)} style={btn('#F0F2F4', '#111')}>View</button>
                               <button disabled={busy} onClick={() => act('feature', { ids: [l.id], value: !l.is_featured }, l.is_featured ? 'Removed from featured' : 'Featured')} style={btn(l.is_featured ? '#6B7280' : '#FBBF24', l.is_featured ? '#fff' : '#111')}>{l.is_featured ? 'Unfeature' : 'Feature'}</button>
                               {st === 'active'
