@@ -38,7 +38,7 @@ async function moderateImage(base64: string, mime: string): Promise<{ approved: 
       },
       body: JSON.stringify({
         model: 'claude-sonnet-5-5',
-        max_tokens: 300,
+        max_tokens: 2000,
         messages: [{
           role: 'user',
           content: [
@@ -73,8 +73,10 @@ Respond ONLY with JSON, no preamble, no markdown:
       return { approved: false, reason: 'We could not verify this photo right now. Please try again in a few minutes.', cause: `AI service ${res.status}: ${detail}`.slice(0, 400) }
     }
     const data = await res.json()
-    const text = data?.content?.[0]?.text || ''
-    const parsed = JSON.parse(text.replace(/```json|```/g, '').trim())
+    const text: string = Array.isArray(data?.content) ? (data.content.find((b: any) => b?.type === 'text' && b.text)?.text || '') : ''
+    if (!text) return { approved: false, reason: 'We could not verify this photo right now. Please try again in a few minutes.', cause: `AI service 200: no_text stop=${data?.stop_reason}` }
+    const cleaned = text.replace(/```json|```/g, '').trim()
+    const parsed = JSON.parse((cleaned.match(/\{[\s\S]*\}/) || [cleaned])[0])
     return { approved: parsed.approved !== false, reason: parsed.reason || '' }
   } catch (e: any) {
     return { approved: false, reason: 'We could not verify this photo right now. Please try again in a few minutes.', cause: String(e?.message || e).slice(0, 400) }
