@@ -5,6 +5,9 @@ import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BackHomeBar from '@/components/BackHomeBar'
+import BrandLogo from '@/components/BrandLogo'
+import SampleBand from '@/components/SampleBand'
+import { isSample } from '@/lib/samples'
 
 const LISTING_COLS = 'id,title,description,price,price_label,category,subcategory,city,neighbourhood,status,views,created_at,user_id,image_urls,price_amount,price_currency,is_featured,is_top,boost_expires_at,admission_fee,event_date,event_end_date,event_time,venue,website,organizer,region,area_sqm,body_condition,body_type,employment_type,fuel_type,mechanical_condition,mileage,seller_type,bedrooms,bathrooms,make,model,year,transmission,purpose,company,salary,condition,capacity,address,amenities'
 
@@ -73,7 +76,7 @@ const [similar, setSimilar] = useState<Partial<Listing>[]>([])
         if (data?.category && data?.city) {
 supabase.from('listings').select('id,title,price_label,city,category,subcategory,image_urls').eq('category', data.category).eq('city', data.city).neq('id', id).eq('status','active').limit(4).then(({ data: s }) => setSimilar(s || []))
 }
-if (data?.id) {
+if (data?.id && !isSample(data)) {
           supabase.auth.getUser().then(({ data: u }) => {
             if (!u?.user) { setSellerPhone(''); return }
             supabase.from('listings').select('contact_phone').eq('id', data.id).single()
@@ -110,7 +113,17 @@ if (data?.id) {
     setSaved(!saved)
   }
 
+  // Demo samples must not be indexed by search engines
+  useEffect(() => {
+    if (!isSample(listing)) return
+    const m = document.createElement('meta')
+    m.name = 'robots'; m.content = 'noindex, nofollow'
+    document.head.appendChild(m)
+    return () => { m.remove() }
+  }, [listing])
+
   const handleContact = () => {
+    if (isSample(listing)) return
     if (!user) { window.location.href = `/${locale}/login?next=/${locale}/listing/${id}`; return }
     setShowContact(true)
   }
@@ -332,8 +345,7 @@ const markAsSold = async () => {
       <nav style={{position:'sticky',top:0,zIndex:100,background:'#fff',borderBottom:'1px solid #EBEBEB'}}>
         <div className="gb-navbar" style={{maxWidth:'1280px',margin:'0 auto',padding:'0 20px',height:'56px',display:'flex',alignItems:'center',gap:'12px'}}>
           <a href={`/${locale}`} style={{textDecoration:'none',flexShrink:0}}>
-            <div style={{fontSize:'15px',fontWeight:900,color:'#111',letterSpacing:'2px'}}>ETHIOFY</div>
-            <div style={{fontSize:'8px',color:'#9CA3AF',letterSpacing:'1.5px',marginTop:'1px'}}>ETHIOPIA'S #1 MARKETPLACE</div>
+            <BrandLogo/>
           </a>
           <div style={{marginLeft:'auto',display:'flex',alignItems:'center',gap:'10px'}}>
             <AuthButton/>
@@ -344,6 +356,13 @@ const markAsSold = async () => {
       </nav>
 
       <BackHomeBar />
+      {isSample(listing) && (
+        <div style={{background:'#FFFBEB',borderBottom:'1px solid #FDE68A'}}>
+          <div style={{maxWidth:'1280px',margin:'0 auto',padding:'12px 20px',fontSize:'14px',color:'#92400E',lineHeight:1.5}}>
+            <strong>This is a demo sample.</strong> It shows how an ad looks on Ethiofy. This item is not real and is not for sale.
+          </div>
+        </div>
+      )}
       {/* BREADCRUMB */}
       <div style={{maxWidth:'1280px',margin:'0 auto',padding:'14px 20px',fontSize:'12px',color:'#6B7280'}}>
         <a href={`/${locale}`} style={{color:'#6B7280',textDecoration:'none'}}>Home</a>
@@ -372,8 +391,9 @@ const markAsSold = async () => {
                   onMouseLeave={e=>(e.currentTarget.style.transform='scale(1)')}
                 />
               )}
+              {isSample(listing) && <SampleBand large/>}
               {/* Zoom hint */}
-              <div style={{position:'absolute',bottom:'12px',right:'12px',background:'rgba(0,0,0,0.5)',color:'white',fontSize:'11px',padding:'4px 10px',borderRadius:'20px',pointerEvents:'none'}}>
+              <div style={{position:'absolute',bottom:isSample(listing)?'48px':'12px',right:'12px',background:'rgba(0,0,0,0.5)',color:'white',fontSize:'11px',padding:'4px 10px',borderRadius:'20px',pointerEvents:'none'}}>
                 Click to zoom
               </div>
               <div style={{position:'absolute',top:'12px',left:'12px',background:'#2563EB',color:'white',fontSize:'11px',fontWeight:600,padding:'3px 10px',borderRadius:'6px'}}>
@@ -456,15 +476,26 @@ const markAsSold = async () => {
               </div>
             )}
             <div style={{fontSize:'12px',color:'#9CA3AF',marginBottom:'8px'}}>{listing.city}</div>
-            {listing.user_id && (
+            {listing.user_id && !isSample(listing) && (
               <a href={`/${locale}/seller/${listing.user_id}`}
               style={{display:'inline-flex',alignItems:'center',gap:'6px',fontSize:'12px',color:'#2563EB',fontWeight:600,textDecoration:'none',marginBottom:'16px'}}>
               View seller profile →
               </a>
             )}
+            {isSample(listing) ? (
+              <div style={{marginBottom:'10px'}}>
+                <div style={{background:'#FFFBEB',border:'1px solid #FDE68A',borderRadius:'10px',padding:'12px 14px',fontSize:'13px',color:'#92400E',lineHeight:1.5,marginBottom:'10px'}}>
+                  <strong>Demo sample</strong> — there is no seller to contact.
+                </div>
+                <a href={`/${locale}/post`} style={{display:'block',width:'100%',padding:'12px',background:'#111',color:'white',borderRadius:'10px',fontSize:'14px',fontWeight:600,textAlign:'center',textDecoration:'none'}}>
+                  Post your own ad — free
+                </a>
+              </div>
+            ) : (
             <button onClick={handleContact} style={{width:'100%',padding:'12px',background:'#111',color:'white',border:'none',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',marginBottom:'10px'}}>
               Contact Seller
             </button>
+            )}
             {user && listing.user_id === user.id && (
               <a href={`/${locale}/boost?listing_id=${listing.id}`}
                 style={{display:'block',width:'100%',padding:'12px',background:'#FFFBEB',color:'#92400E',border:'1.5px solid #FDE68A',borderRadius:'10px',fontSize:'14px',fontWeight:700,cursor:'pointer',fontFamily:'inherit',marginBottom:'10px',textAlign:'center',textDecoration:'none'}}>
