@@ -1,128 +1,278 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useLocale } from 'next-intl'
 import { createClient } from '@/lib/supabase'
 
-// Only this Supabase account can open the dashboard.
+// Only this Supabase account can open the dashboard. The same check is
+// enforced again on the server for every read and every action (/api/admin).
 const OWNER_ID = 'f4e58c4a-8753-4967-a60b-fb89b0094807'
+const SEEN_KEY = 'ethiofy_admin_seen_at'
+const POLL_MS = 60000
 
-interface Listing {
-  id: string; title: string; price_label: string; category: string; subcategory: string
-  city: string; status: string | null; views: number | null; created_at: string
-  user_id: string; is_featured: boolean | null; is_top: boolean | null
-  boost_expires_at: string | null; contact_name: string | null; contact_phone: string | null
-}
-
-type Tab = 'overview' | 'listings' | 'sellers' | 'reports' | 'revenue' | 'access'
+type Tab = 'overview' | 'listings' | 'sellers' | 'reports' | 'checks' | 'revenue' | 'access'
+type Person = { id: string; name: string; email: string; phone: string; joined: string | null; lastSeen: string | null; banned: boolean; isOwner: boolean }
 
 const fmt = (n: number) => n.toLocaleString()
 const money = (n: number) => 'ETB ' + n.toLocaleString()
+const dateStr = (d?: string | null) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+const timeStr = (d?: string | null) => d ? new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''
+function ago(d?: string | null) {
+  if (!d) return '—'
+  const s = Math.max(0, (Date.now() - new Date(d).getTime()) / 1000)
+  if (s < 60) return 'just now'
+  if (s < 3600) return Math.floor(s / 60) + ' min ago'
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago'
+  if (s < 86400 * 30) return Math.floor(s / 86400) + ' d ago'
+  return dateStr(d)
+}
 
 export default function Admin() {
   const locale = useLocale()
   const [authState, setAuthState] = useState<'checking' | 'denied' | 'ok'>('checking')
   const [tab, setTab] = useState<Tab>('overview')
-  const [listings, setListings] = useState<Listing[]>([])
+  const [listings, setListings] = useState<any[]>([])
   const [boosts, setBoosts] = useState<any[]>([])
   const [reports, setReports] = useState<any[]>([])
+  const [modlog, setModlog] = useState<any[]>([])
+  const [modlogReady, setModlogReady] = useState(true)
+  const [users, setUsers] = useState<any[]>([])
+  const [profiles, setProfiles] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [busyId, setBusyId] = useState<string | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState<Listing | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [lastSync, setLastSync] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [toast, setToast] = useState<{ msg: string; bad?: boolean } | null>(null)
+  const [seenAt, setSeenAt] = useState<string>(() => new Date(Date.now() - 7 * 86400000).toISOString())
+  const [alerts, setAlerts] = useState<'unsupported' | 'default' | 'granted' | 'denied'>('default')
+  // listings filters
+  const [q, setQ] = useState('')
+  const [fStatus, setFStatus] = useState('all')
+  const [fCat, setFCat] = useState('all')
+  const [fOwner, setFOwner] = useState('all')
+  const [fSeller, setFSeller] = useState('')
+  const [sort, setSort] = useState('newest')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [detail, setDetail] = useState<any | null>(null)
+  const [confirm, setConfirm] = useState<{ title: string; body: string; danger?: boolean; label: string; run: () => Promise<void> } | null>(null)
+  // other tab filters
+  const [fReport, setFReport] = useState('open')
+  const [fCheck, setFCheck] = useState('blocked')
   // Site Access (gate credentials)
   const [gateUser, setGateUser] = useState('')
   const [gatePwd, setGatePwd] = useState('')
   const [gateLoaded, setGateLoaded] = useState(false)
   const [gateSaving, setGateSaving] = useState(false)
   const [gateMsg, setGateMsg] = useState('')
+  const knownIds = useRef<Set<string> | null>(null)
+
+  const notify = (msg: string, bad = false) => { setToast({ msg, bad }); setTimeout(() => setToast(null), 4500) }
+
+  const loadAll = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
+    try {
+      const res = await fetch('/api/admin', { cache: 'no-store' })
+      if (res.status === 403) { setAuthState('denied'); return }
+      const d = await res.json()
+      if (!res.ok) {
+        setLoadError(d.error === 'service_key_missing'
+          ? 'The server is missing its database service key (SUPABASE_SERVICE_ROLE_KEY in Vercel). The console cannot load data until it is set.'
+          : 'Could not load data: ' + (d.error || res.status))
+        return
+      }
+      setLoadError('')
+      const ls: any[] = d.listings || []
+      // announce listings that arrived while the console was open
+      if (knownIds.current) {
+        const fresh = ls.filter(l => !knownIds.current!.has(l.id) && l.user_id !== OWNER_ID)
+        if (fresh.length) {
+          notify(fresh.length === 1 ? 'New listing: ' + fresh[0].title : fresh.length + ' new listings just arrived')
+          try {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              new Notification(fresh.length === 1 ? 'New listing on Ethiofy' : fresh.length + ' new listings on Ethiofy', { body: fresh.map(f => f.title).slice(0, 3).join('\n'), icon: '/icon.png' })
+            }
+          } catch {}
+        }
+      }
+      knownIds.current = new Set(ls.map(l => l.id))
+      setListings(ls)
+      setReports(d.reports || [])
+      setBoosts(d.boosts || [])
+      setModlog(d.modlog || [])
+      setModlogReady(d.modlog_ready !== false)
+      setUsers(d.users || [])
+      setProfiles(d.profiles || [])
+      if (!silent || !gateLoaded) {
+        setGateUser(d.gate?.gate_user || '')
+        setGatePwd(d.gate?.gate_pwd || '')
+        setGateLoaded(true)
+      }
+      setLastSync(new Date().toISOString())
+    } catch (e: any) {
+      if (!silent) setLoadError('Could not reach the server. Check your connection and refresh.')
+    } finally {
+      if (!silent) setLoading(false)
+    }
+  }, [gateLoaded])
 
   useEffect(() => {
+    try { const s = localStorage.getItem(SEEN_KEY); if (s) setSeenAt(s) } catch {}
+    try { setAlerts(typeof Notification === 'undefined' ? 'unsupported' : (Notification.permission as any)) } catch { setAlerts('unsupported') }
     const supabase = createClient()
     supabase.auth.getUser().then(({ data }) => {
-      if (data.user && data.user.id === OWNER_ID) {
-        setAuthState('ok')
-        loadAll()
-      } else {
-        setAuthState('denied')
-      }
+      if (data.user && data.user.id === OWNER_ID) { setAuthState('ok'); loadAll() }
+      else setAuthState('denied')
     })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  async function loadAll() {
-    setLoading(true)
-    const supabase = createClient()
-    const [l, b, r] = await Promise.all([
-      supabase.from('listings').select('*').order('created_at', { ascending: false }).limit(1000),
-      supabase.from('boost_payments').select('*').order('created_at', { ascending: false }).limit(500),
-      supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(500),
-    ])
-    setListings((l.data as Listing[]) || [])
-    setBoosts(b.data || [])
-    setReports(r.data || [])
-    setLoading(false)
-    // load gate credentials
-    const g = await supabase.from('site_settings').select('gate_user,gate_pwd').eq('id', 1).single()
-    if (g.data) {
-      setGateUser(g.data.gate_user || '')
-      setGatePwd(g.data.gate_pwd || '')
+  useEffect(() => {
+    if (authState !== 'ok') return
+    const id = setInterval(() => { if (!document.hidden) loadAll(true) }, POLL_MS)
+    return () => clearInterval(id)
+  }, [authState, loadAll])
+
+  async function act(action: string, payload: any, okMsg: string) {
+    setBusy(true)
+    try {
+      const res = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...payload }) })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok) { notify(d.error || 'Action failed', true); return null }
+      await loadAll(true)
+      notify(okMsg)
+      return d
+    } catch { notify('Could not reach the server', true); return null }
+    finally { setBusy(false) }
+  }
+
+  // ---- People (account + profile + contact details from listings) ----
+  const people = useMemo(() => {
+    const m: Record<string, Person> = {}
+    const get = (id: string) => (m[id] = m[id] || { id, name: '', email: '', phone: '', joined: null, lastSeen: null, banned: false, isOwner: id === OWNER_ID })
+    for (const u of users) {
+      const p = get(u.id)
+      p.email = u.email || ''; p.phone = u.phone || ''; p.name = u.name || ''
+      p.joined = u.created_at || null; p.lastSeen = u.last_sign_in_at || null
+      p.banned = !!(u.banned_until && new Date(u.banned_until) > new Date())
     }
-    setGateLoaded(true)
-  }
-
-  async function saveGate() {
-    setGateSaving(true)
-    setGateMsg('')
-    const supabase = createClient()
-    const { error } = await supabase.from('site_settings')
-      .update({ gate_user: gateUser, gate_pwd: gatePwd, updated_at: new Date().toISOString() })
-      .eq('id', 1)
-    setGateSaving(false)
-    setGateMsg(error ? ('Could not save: ' + error.message) : 'Saved. New credentials are live within ~30 seconds.')
-  }
-
-  async function toggleFeatured(l: Listing) {
-    setBusyId(l.id)
-    const supabase = createClient()
-    await supabase.from('listings').update({ is_featured: !l.is_featured }).eq('id', l.id)
-    setListings(prev => prev.map(x => x.id === l.id ? { ...x, is_featured: !l.is_featured } : x))
-    setBusyId(null)
-  }
-
-  async function setStatus(l: Listing, status: string) {
-    setBusyId(l.id)
-    const supabase = createClient()
-    await supabase.from('listings').update({ status }).eq('id', l.id)
-    setListings(prev => prev.map(x => x.id === l.id ? { ...x, status } : x))
-    setBusyId(null)
-  }
-
-  async function doDelete(l: Listing) {
-    setBusyId(l.id)
-    const supabase = createClient()
-    await supabase.from('listings').delete().eq('id', l.id)
-    setListings(prev => prev.filter(x => x.id !== l.id))
-    setBusyId(null)
-    setConfirmDelete(null)
-  }
+    for (const pr of profiles) {
+      const p = get(pr.id)
+      if (pr.full_name) p.name = pr.full_name
+      if (pr.phone && !p.phone) p.phone = pr.phone
+      if (!p.joined) p.joined = pr.created_at || null
+    }
+    for (const l of listings) {
+      if (!l.user_id) continue
+      const p = get(l.user_id)
+      if (!p.name && l.contact_name) p.name = l.contact_name
+      if (!p.phone && l.contact_phone) p.phone = l.contact_phone
+    }
+    return m
+  }, [users, profiles, listings])
+  const who = (id?: string | null): Person => (id && people[id]) || { id: id || '', name: '', email: '', phone: '', joined: null, lastSeen: null, banned: false, isOwner: false }
+  const whoLabel = (id?: string | null) => { const p = who(id); return p.name || p.email || (id ? 'User ' + id.slice(0, 8) : 'Unknown') }
 
   // ---- Derived stats ----
+  const isNew = (d?: string | null) => !!d && new Date(d) > new Date(seenAt)
+  const stOf = (l: any) => l.status || 'active'
   const total = listings.length
-  const active = listings.filter(l => (l.status || 'active') === 'active').length
+  const active = listings.filter(l => stOf(l) === 'active').length
   const hidden = listings.filter(l => l.status === 'hidden').length
+  const expired = listings.filter(l => l.status === 'expired').length
   const featured = listings.filter(l => l.is_featured).length
   const boostedLive = listings.filter(l => l.boost_expires_at && new Date(l.boost_expires_at) > new Date()).length
   const totalViews = listings.reduce((s, l) => s + (l.views || 0), 0)
   const byCategory = listings.reduce((m: Record<string, number>, l) => { m[l.category] = (m[l.category] || 0) + 1; return m }, {})
   const revenue = boosts.reduce((s, b) => s + (Number(b.amount) || Number(b.amount_etb) || 0), 0)
+  const realListings = listings.filter(l => l.user_id !== OWNER_ID)
+  const newListings = realListings.filter(l => isNew(l.created_at))
+  const openReports = reports.filter(r => (r.status || 'open') === 'open')
+  const blocked = modlog.filter(m => !m.approved)
+  const newBlocked = blocked.filter(m => isNew(m.created_at))
+  const attention = newListings.length + openReports.length + newBlocked.length
+  const categories = Object.keys(byCategory).sort()
+  useEffect(() => {
+    if (authState === 'ok') document.title = (attention ? `(${attention}) ` : '') + 'Ethiofy Admin'
+  }, [attention, authState])
 
-  // sellers derived from listings (real user accounts live in Supabase Auth)
-  const sellers = Object.values(listings.reduce((m: Record<string, any>, l) => {
-    const k = l.user_id || 'unknown'
-    if (!m[k]) m[k] = { user_id: k, name: l.contact_name || '—', phone: l.contact_phone || '—', count: 0, views: 0 }
-    m[k].count++; m[k].views += (l.views || 0)
-    if (l.contact_name && m[k].name === '—') m[k].name = l.contact_name
-    if (l.contact_phone && m[k].phone === '—') m[k].phone = l.contact_phone
-    return m
-  }, {})) as any[]
+  const sellerRows = useMemo(() => {
+    const stats: Record<string, { count: number; active: number; views: number; last: string | null }> = {}
+    for (const l of listings) {
+      const k = l.user_id || 'unknown'
+      const s = (stats[k] = stats[k] || { count: 0, active: 0, views: 0, last: null })
+      s.count++; s.views += (l.views || 0)
+      if (stOf(l) === 'active') s.active++
+      if (!s.last || l.created_at > s.last) s.last = l.created_at
+    }
+    const ids = new Set<string>([...Object.keys(people), ...Object.keys(stats)])
+    return [...ids].map(id => ({ p: who(id), ...(stats[id] || { count: 0, active: 0, views: 0, last: null }) }))
+      .sort((a, b) => (b.count - a.count) || String(b.p.joined || '').localeCompare(String(a.p.joined || '')))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listings, people])
+
+  const shown = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    let rows = listings.filter(l => {
+      if (fStatus !== 'all' && stOf(l) !== fStatus) return false
+      if (fCat !== 'all' && l.category !== fCat) return false
+      if (fOwner === 'real' && l.user_id === OWNER_ID) return false
+      if (fOwner === 'sample' && l.user_id !== OWNER_ID) return false
+      if (fOwner === 'new' && !(isNew(l.created_at) && l.user_id !== OWNER_ID)) return false
+      if (fSeller && l.user_id !== fSeller) return false
+      if (needle) {
+        const p = who(l.user_id)
+        const hay = [l.title, l.description, l.city, l.category, l.subcategory, l.price_label, l.contact_phone, l.contact_name, p.name, p.email, p.phone, l.id].join(' ').toLowerCase()
+        if (!hay.includes(needle)) return false
+      }
+      return true
+    })
+    if (sort === 'oldest') rows = [...rows].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+    else if (sort === 'views') rows = [...rows].sort((a, b) => (b.views || 0) - (a.views || 0))
+    else rows = [...rows].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+    return rows
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listings, q, fStatus, fCat, fOwner, fSeller, sort, seenAt, people])
+
+  const markSeen = () => {
+    const now = new Date().toISOString()
+    setSeenAt(now)
+    try { localStorage.setItem(SEEN_KEY, now) } catch {}
+    notify('Marked as seen')
+  }
+  const enableAlerts = async () => {
+    try { const r = await Notification.requestPermission(); setAlerts(r as any); if (r === 'granted') notify('Alerts are on. Keep this tab open to be notified of new listings.') } catch { setAlerts('unsupported') }
+  }
+  const goListings = (o: { owner?: string; status?: string; seller?: string; search?: string }) => {
+    setFOwner(o.owner || 'all'); setFStatus(o.status || 'all'); setFSeller(o.seller || ''); setQ(o.search || ''); setFCat('all'); setSelected(new Set()); setTab('listings')
+  }
+  const toggleSel = (id: string) => setSelected(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const selIds = [...selected].filter(id => shown.some(l => l.id === id))
+
+  const askDelete = (ids: string[], label: string) => setConfirm({
+    title: ids.length === 1 ? 'Delete this listing?' : `Delete ${ids.length} listings?`,
+    body: label + ' — this permanently removes it from the database and can’t be undone.',
+    danger: true, label: 'Delete permanently',
+    run: async () => { await act('delete', { ids }, ids.length === 1 ? 'Listing deleted' : ids.length + ' listings deleted'); setSelected(new Set()); setDetail(null) },
+  })
+  const askBan = (p: Person, count: number) => setConfirm({
+    title: `Ban ${p.name || p.email || 'this seller'}?`,
+    body: `They will be signed out and unable to sign in or post. Their ${count} active listing${count === 1 ? '' : 's'} will be hidden from the site. You can unban them later.`,
+    danger: true, label: 'Ban seller',
+    run: async () => { await act('ban', { user_id: p.id }, 'Seller banned and listings hidden') },
+  })
+  const askUnban = (p: Person) => setConfirm({
+    title: `Unban ${p.name || p.email || 'this seller'}?`,
+    body: 'They will be able to sign in and post again. Their hidden listings stay hidden until you activate them.',
+    label: 'Unban seller',
+    run: async () => { await act('unban', { user_id: p.id }, 'Seller unbanned') },
+  })
+
+  async function saveGate() {
+    setGateSaving(true); setGateMsg('')
+    const res = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'gate', gate_user: gateUser, gate_pwd: gatePwd }) })
+    const d = await res.json().catch(() => ({}))
+    setGateSaving(false)
+    setGateMsg(res.ok ? 'Saved.' : ('Could not save: ' + (d.error || res.status)))
+  }
 
   // ---- Styles ----
   const GREEN = '#078754'
@@ -130,8 +280,13 @@ export default function Admin() {
   const card: React.CSSProperties = { background: '#fff', border: '1px solid #ECECEC', borderRadius: '14px' }
   const th: React.CSSProperties = { textAlign: 'left', fontSize: '11px', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase', color: '#9CA3AF', padding: '10px 14px', borderBottom: '1px solid #F0F0F0', whiteSpace: 'nowrap' }
   const td: React.CSSProperties = { fontSize: '13px', color: '#222', padding: '12px 14px', borderBottom: '1px solid #F5F5F5', verticalAlign: 'middle' }
-  const pill = (bg: string, c: string): React.CSSProperties => ({ fontSize: '11px', fontWeight: 700, background: bg, color: c, padding: '2px 9px', borderRadius: '20px', whiteSpace: 'nowrap' })
-  const btn = (bg: string, c = '#fff'): React.CSSProperties => ({ fontSize: '12px', fontWeight: 600, background: bg, color: c, border: 'none', borderRadius: '8px', padding: '6px 12px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' })
+  const pill = (bg: string, c: string): React.CSSProperties => ({ fontSize: '11px', fontWeight: 700, background: bg, color: c, padding: '2px 9px', borderRadius: '20px', whiteSpace: 'nowrap', display: 'inline-block' })
+  const btn = (bg: string, c = '#fff'): React.CSSProperties => ({ fontSize: '12px', fontWeight: 600, background: bg, color: c, border: 'none', borderRadius: '8px', padding: '6px 12px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', opacity: busy ? 0.6 : 1 })
+  const input: React.CSSProperties = { height: '36px', padding: '0 12px', border: '1.5px solid #E5E7EB', borderRadius: '9px', fontSize: '13px', fontFamily: 'inherit', outline: 'none', background: '#fff', color: '#111' }
+  const note: React.CSSProperties = { ...card, padding: '12px 16px', marginBottom: '14px', fontSize: '12px', color: '#6B7280', background: '#FBFBFC' }
+  const sub: React.CSSProperties = { fontSize: '11px', color: '#9CA3AF', marginTop: '2px' }
+  const statusPill = (st: string) => st === 'active' ? pill('#ECFDF3', '#067647') : st === 'hidden' ? pill('#F0F2F4', '#374151') : st === 'sold' ? pill('#EFF6FF', '#1D4ED8') : pill('#FEF3F2', '#B42318')
+  const chip = (on: boolean): React.CSSProperties => ({ fontSize: '12px', fontWeight: 600, background: on ? '#111' : '#fff', color: on ? '#fff' : '#444', border: '1px solid ' + (on ? '#111' : '#E5E7EB'), borderRadius: '20px', padding: '5px 12px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' })
 
   // ---- Guard states ----
   if (authState === 'checking') {
@@ -150,22 +305,40 @@ export default function Admin() {
     </div>
   }
 
-  const NAV: { key: Tab; label: string; icon: string }[] = [
-    { key: 'overview', label: 'Overview', icon: '▦' },
-    { key: 'listings', label: 'Listings', icon: '▤' },
+  const NAV: { key: Tab; label: string; icon: string; badge?: number }[] = [
+    { key: 'overview', label: 'Overview', icon: '▦', badge: attention },
+    { key: 'listings', label: 'Listings', icon: '▤', badge: newListings.length },
     { key: 'sellers', label: 'Sellers', icon: '◍' },
-    { key: 'reports', label: 'Reports', icon: '⚑' },
+    { key: 'reports', label: 'Reports', icon: '⚑', badge: openReports.length },
+    { key: 'checks', label: 'AI Checks', icon: '🛡', badge: newBlocked.length },
     { key: 'revenue', label: 'Boosts & Revenue', icon: '◆' },
     { key: 'access', label: 'Site Access', icon: '🔑' },
   ]
 
-  const Stat = ({ label, value, sub }: { label: string; value: string; sub?: string }) => (
-    <div style={{ ...card, padding: '16px 18px', flex: '1 1 150px', minWidth: 0 }}>
+  const Stat = ({ label, value, sub: s, onClick }: { label: string; value: string; sub?: string; onClick?: () => void }) => (
+    <div onClick={onClick} style={{ ...card, padding: '16px 18px', flex: '1 1 150px', minWidth: 0, cursor: onClick ? 'pointer' : 'default' }}>
       <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase', color: '#9CA3AF', marginBottom: '8px' }}>{label}</div>
       <div style={{ fontSize: '26px', fontWeight: 800, color: '#111', lineHeight: 1 }}>{value}</div>
-      {sub && <div style={{ fontSize: '12px', color: '#9CA3AF', marginTop: '6px' }}>{sub}</div>}
+      {s && <div style={{ fontSize: '12px', color: '#9CA3AF', marginTop: '6px' }}>{s}</div>}
     </div>
   )
+  const Thumb = ({ l, size = 44 }: { l: any; size?: number }) => {
+    const src = Array.isArray(l?.image_urls) && l.image_urls[0]
+    return <div style={{ width: size, height: size, borderRadius: '8px', background: '#F0F2F4', overflow: 'hidden', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', color: '#9CA3AF' }}>
+      {src ? <img src={src} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.currentTarget.style.display = 'none' }} /> : 'No photo'}
+    </div>
+  }
+  const SellerCell = ({ id }: { id?: string | null }) => {
+    const p = who(id)
+    return <div style={{ minWidth: 0 }}>
+      <button onClick={() => id && goListings({ seller: id })} title="Show this seller’s listings" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: '13px', fontWeight: 600, color: '#111', textAlign: 'left', maxWidth: '190px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{whoLabel(id)}</button>
+      <div style={{ ...sub, maxWidth: '190px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.email && p.name ? p.email : (p.phone || '')}</div>
+      <div style={{ display: 'flex', gap: '4px', marginTop: '3px', flexWrap: 'wrap' }}>
+        {p.isOwner && <span style={pill('#EEF2FF', '#3730A3')}>You · sample</span>}
+        {p.banned && <span style={pill('#FEF3F2', '#B42318')}>Banned</span>}
+      </div>
+    </div>
+  }
 
   return (
     <div style={shell}>
@@ -177,12 +350,15 @@ export default function Admin() {
         </div>
         {NAV.map(n => (
           <button key={n.key} onClick={() => setTab(n.key)}
-            style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left', background: tab === n.key ? '#1C1F26' : 'transparent', color: tab === n.key ? '#fff' : '#9CA3AF', border: 'none', borderRadius: '9px', padding: '10px 12px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '13px', fontWeight: tab === n.key ? 700 : 500 }}>
-            <span style={{ width: '16px', textAlign: 'center' }}>{n.icon}</span>{n.label}
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left', background: tab === n.key ? '#1C1F26' : 'transparent', color: tab === n.key ? '#fff' : '#9CA3AF', border: 'none', borderRadius: '9px', padding: '10px 12px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, fontFamily: 'inherit' }}>
+            <span style={{ width: '16px', textAlign: 'center' }}>{n.icon}</span>
+            <span style={{ flex: 1 }}>{n.label}</span>
+            {!!n.badge && <span style={{ background: '#EF4444', color: '#fff', fontSize: '10px', fontWeight: 800, borderRadius: '20px', padding: '1px 7px', minWidth: '18px', textAlign: 'center' }}>{n.badge > 99 ? '99+' : n.badge}</span>}
           </button>
         ))}
         <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <button onClick={loadAll} style={{ ...btn('#1C1F26'), padding: '9px', textAlign: 'center' }}>↻ Refresh data</button>
+          <div style={{ fontSize: '10px', color: '#6B7280', textAlign: 'center' }}>{lastSync ? 'Updated ' + timeStr(lastSync) + ' · auto-refreshes' : ''}</div>
+          <button onClick={() => loadAll()} style={{ ...btn('#1C1F26'), padding: '9px', textAlign: 'center' }}>↻ Refresh data</button>
           <a href={`/${locale}`} style={{ fontSize: '12px', color: '#6B7280', textDecoration: 'none', textAlign: 'center', padding: '4px' }}>← Back to site</a>
         </div>
       </aside>
@@ -193,19 +369,62 @@ export default function Admin() {
           {NAV.find(n => n.key === tab)!.label}
         </h1>
         <p style={{ fontSize: '13px', color: '#9CA3AF', margin: '0 0 22px' }}>
-          {loading ? 'Loading live data…' : `Live from your database · ${fmt(total)} listings`}
+          {loading ? 'Loading live data…' : `Live from your database · ${fmt(total)} listings · ${fmt(Object.keys(people).length)} accounts`}
         </p>
+        {loadError && <div style={{ ...card, padding: '14px 16px', marginBottom: '16px', fontSize: '13px', color: '#B42318', background: '#FEF3F2', borderColor: '#FECDCA' }}>{loadError}</div>}
 
         {/* OVERVIEW */}
         {tab === 'overview' && (
           <>
+            <div style={{ ...card, padding: '18px 20px', marginBottom: '18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                <div>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#111' }}>{attention ? 'Needs your attention' : 'All clear'}</div>
+                  <div style={sub}>Since you last marked as seen · {dateStr(seenAt)} {timeStr(seenAt)}</div>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {alerts === 'default' && <button onClick={enableAlerts} style={btn('#111')}>🔔 Turn on alerts</button>}
+                  {alerts === 'granted' && <span style={pill('#ECFDF3', '#067647')}>🔔 Alerts on</span>}
+                  {alerts === 'denied' && <span style={pill('#F0F2F4', '#6B7280')}>Alerts blocked in browser</span>}
+                  <button onClick={markSeen} style={btn('#F0F2F4', '#111')}>✓ Mark all as seen</button>
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                {[
+                  { n: newListings.length, label: 'New listings from sellers', go: () => goListings({ owner: 'new' }), c: '#067647', bg: '#ECFDF3' },
+                  { n: openReports.length, label: 'Open reports from users', go: () => { setFReport('open'); setTab('reports') }, c: '#B42318', bg: '#FEF3F2' },
+                  { n: newBlocked.length, label: 'Blocked by the automatic check', go: () => { setFCheck('blocked'); setTab('checks') }, c: '#B54708', bg: '#FFFAEB' },
+                ].map((x, i) => (
+                  <button key={i} onClick={x.go} style={{ flex: '1 1 200px', textAlign: 'left', background: x.n ? x.bg : '#FAFAFA', border: '1px solid ' + (x.n ? 'transparent' : '#F0F0F0'), borderRadius: '12px', padding: '14px 16px', cursor: 'pointer', fontFamily: 'inherit' }}>
+                    <div style={{ fontSize: '24px', fontWeight: 800, color: x.n ? x.c : '#9CA3AF', lineHeight: 1 }}>{fmt(x.n)}</div>
+                    <div style={{ fontSize: '12px', color: x.n ? x.c : '#9CA3AF', marginTop: '6px', fontWeight: 600 }}>{x.label} →</div>
+                  </button>
+                ))}
+              </div>
+              {newListings.length > 0 && (
+                <div style={{ marginTop: '16px', borderTop: '1px solid #F0F0F0', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {newListings.slice(0, 6).map(l => (
+                    <div key={l.id} onClick={() => setDetail(l)} style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+                      <Thumb l={l} size={40} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: '13px', fontWeight: 600, color: '#111', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.title}</div>
+                        <div style={sub}>{whoLabel(l.user_id)} · {l.category} · {l.city} · {l.price_label}</div>
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#9CA3AF', whiteSpace: 'nowrap' }}>{ago(l.created_at)}</div>
+                    </div>
+                  ))}
+                  {newListings.length > 6 && <button onClick={() => goListings({ owner: 'new' })} style={{ ...btn('#F0F2F4', '#111'), alignSelf: 'flex-start' }}>See all {newListings.length} new listings</button>}
+                </div>
+              )}
+            </div>
+
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginBottom: '22px' }}>
-              <Stat label="Total listings" value={fmt(total)} sub={`${fmt(active)} active · ${fmt(hidden)} hidden`} />
-              <Stat label="Featured" value={fmt(featured)} sub={`${fmt(boostedLive)} boost live`} />
+              <Stat label="Total listings" value={fmt(total)} sub={`${fmt(active)} active · ${fmt(hidden)} hidden · ${fmt(expired)} expired`} onClick={() => goListings({})} />
+              <Stat label="From real sellers" value={fmt(realListings.length)} sub={`${fmt(total - realListings.length)} are your samples`} onClick={() => goListings({ owner: 'real' })} />
+              <Stat label="Accounts" value={fmt(Object.keys(people).length)} sub={`${fmt(sellerRows.filter(s => s.count > 0).length)} have posted`} onClick={() => setTab('sellers')} />
               <Stat label="Total views" value={fmt(totalViews)} />
-              <Stat label="Sellers" value={fmt(sellers.length)} sub="with at least 1 listing" />
-              <Stat label="Open reports" value={fmt(reports.length)} sub={reports.length ? 'needs review' : 'all clear'} />
-              <Stat label="Boost revenue" value={money(revenue)} sub={boosts.length ? `${boosts.length} payments` : 'No payments yet'} />
+              <Stat label="Featured" value={fmt(featured)} sub={`${fmt(boostedLive)} boost live`} />
+              <Stat label="Boost revenue" value={money(revenue)} sub={boosts.length ? `${boosts.length} payments` : 'No payments yet'} onClick={() => setTab('revenue')} />
             </div>
             <div style={{ ...card, padding: '18px 20px' }}>
               <div style={{ fontSize: '13px', fontWeight: 700, color: '#111', marginBottom: '14px' }}>Listings by category</div>
@@ -233,72 +452,138 @@ export default function Admin() {
 
         {/* LISTINGS */}
         {tab === 'listings' && (
-          <div style={{ ...card, overflow: 'hidden' }}>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '820px' }}>
-                <thead><tr>
-                  <th style={th}>Listing</th><th style={th}>Category</th><th style={th}>City</th>
-                  <th style={th}>Price</th><th style={th}>Status</th><th style={th}>Views</th><th style={th}>Actions</th>
-                </tr></thead>
-                <tbody>
-                  {listings.length === 0 && !loading && (
-                    <tr><td style={{ ...td, textAlign: 'center', color: '#9CA3AF', padding: '40px' }} colSpan={7}>No listings yet.</td></tr>
-                  )}
-                  {listings.map(l => {
-                    const st = l.status || 'active'
-                    return (
-                      <tr key={l.id}>
-                        <td style={td}>
-                          <div style={{ fontWeight: 600, maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.title}</div>
-                          {l.is_featured && <span style={{ ...pill('#FFF7E6', '#B7791F'), marginTop: '4px', display: 'inline-block' }}>★ Featured</span>}
-                        </td>
-                        <td style={td}>{l.category}</td>
-                        <td style={td}>{l.city}</td>
-                        <td style={td}>{l.price_label}</td>
-                        <td style={td}>
-                          <span style={st === 'active' ? pill('#ECFDF3', '#067647') : pill('#FEF3F2', '#B42318')}>{st}</span>
-                        </td>
-                        <td style={td}>{fmt(l.views || 0)}</td>
-                        <td style={td}>
-                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                            <button disabled={busyId === l.id} onClick={() => toggleFeatured(l)} style={btn(l.is_featured ? '#6B7280' : '#FBBF24', l.is_featured ? '#fff' : '#111')}>{l.is_featured ? 'Unfeature' : 'Feature'}</button>
-                            {st === 'active'
-                              ? <button disabled={busyId === l.id} onClick={() => setStatus(l, 'hidden')} style={btn('#374151')}>Hide</button>
-                              : <button disabled={busyId === l.id} onClick={() => setStatus(l, 'active')} style={btn(GREEN)}>Activate</button>}
-                            <button disabled={busyId === l.id} onClick={() => setConfirmDelete(l)} style={btn('#FEE4E2', '#B42318')}>Delete</button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+          <>
+            <div style={{ ...card, padding: '12px 14px', marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search title, seller, phone, email, city…" style={{ ...input, flex: '1 1 260px' }} />
+                <select value={fCat} onChange={e => setFCat(e.target.value)} style={input}>
+                  <option value="all">All categories</option>
+                  {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <select value={sort} onChange={e => setSort(e.target.value)} style={input}>
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                  <option value="views">Most viewed</option>
+                </select>
+              </div>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                {[['all', 'All'], ['active', 'Active'], ['hidden', 'Hidden'], ['expired', 'Expired'], ['sold', 'Sold']].map(([k, label]) => (
+                  <button key={k} onClick={() => setFStatus(k)} style={chip(fStatus === k)}>{label} {k === 'all' ? fmt(total) : fmt(listings.filter(l => stOf(l) === k).length)}</button>
+                ))}
+                <span style={{ width: '1px', height: '20px', background: '#E5E7EB', margin: '0 4px' }} />
+                {[['all', 'Everyone'], ['real', 'Real sellers'], ['sample', 'Your samples'], ['new', 'New']].map(([k, label]) => (
+                  <button key={k} onClick={() => setFOwner(k)} style={chip(fOwner === k)}>{label}{k === 'new' && newListings.length ? ' ' + newListings.length : ''}</button>
+                ))}
+                {fSeller && <button onClick={() => setFSeller('')} style={chip(true)}>Seller: {whoLabel(fSeller)} ✕</button>}
+              </div>
             </div>
-          </div>
+
+            {selIds.length > 0 && (
+              <div style={{ ...card, padding: '10px 14px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', background: '#111', borderColor: '#111' }}>
+                <span style={{ color: '#fff', fontSize: '13px', fontWeight: 700, marginRight: '6px' }}>{selIds.length} selected</span>
+                <button disabled={busy} onClick={() => act('status', { ids: selIds, status: 'hidden' }, selIds.length + ' hidden').then(() => setSelected(new Set()))} style={btn('#374151')}>Hide</button>
+                <button disabled={busy} onClick={() => act('status', { ids: selIds, status: 'active' }, selIds.length + ' activated').then(() => setSelected(new Set()))} style={btn(GREEN)}>Activate</button>
+                <button disabled={busy} onClick={() => askDelete(selIds, selIds.length + ' selected listings')} style={btn('#FEE4E2', '#B42318')}>Delete</button>
+                <button onClick={() => setSelected(new Set())} style={{ ...btn('transparent', '#9CA3AF'), marginLeft: 'auto' }}>Clear</button>
+              </div>
+            )}
+
+            <div style={{ ...card, overflow: 'hidden' }}>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '1080px' }}>
+                  <thead><tr>
+                    <th style={{ ...th, width: '34px' }}>
+                      <input type="checkbox" checked={shown.length > 0 && selIds.length === shown.length} onChange={e => setSelected(e.target.checked ? new Set(shown.map(l => l.id)) : new Set())} />
+                    </th>
+                    <th style={th}>Listing</th><th style={th}>Posted by</th><th style={th}>Price</th>
+                    <th style={th}>Status</th><th style={th}>Views</th><th style={th}>Posted</th><th style={th}>Actions</th>
+                  </tr></thead>
+                  <tbody>
+                    {shown.length === 0 && !loading && (
+                      <tr><td style={{ ...td, textAlign: 'center', color: '#9CA3AF', padding: '40px' }} colSpan={8}>{total ? 'No listings match these filters.' : 'No listings yet.'}</td></tr>
+                    )}
+                    {shown.map(l => {
+                      const st = stOf(l)
+                      return (
+                        <tr key={l.id} style={{ background: selected.has(l.id) ? '#FAFBFF' : undefined }}>
+                          <td style={td}><input type="checkbox" checked={selected.has(l.id)} onChange={() => toggleSel(l.id)} /></td>
+                          <td style={td}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <div onClick={() => setDetail(l)} style={{ cursor: 'pointer' }}><Thumb l={l} /></div>
+                              <div style={{ minWidth: 0 }}>
+                                <div onClick={() => setDetail(l)} style={{ fontWeight: 600, maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}>{l.title}</div>
+                                <div style={sub}>{l.category}{l.subcategory ? ' · ' + l.subcategory : ''} · {l.city}</div>
+                                <div style={{ display: 'flex', gap: '4px', marginTop: '3px', flexWrap: 'wrap' }}>
+                                  {isNew(l.created_at) && l.user_id !== OWNER_ID && <span style={pill('#ECFDF3', '#067647')}>NEW</span>}
+                                  {l.is_featured && <span style={pill('#FFF7E6', '#B7791F')}>★ Featured</span>}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td style={td}><SellerCell id={l.user_id} /></td>
+                          <td style={td}>{l.price_label}</td>
+                          <td style={td}><span style={statusPill(st)}>{st}</span></td>
+                          <td style={td}>{fmt(l.views || 0)}</td>
+                          <td style={td}><div style={{ whiteSpace: 'nowrap' }}>{ago(l.created_at)}</div><div style={sub}>{dateStr(l.created_at)}</div></td>
+                          <td style={td}>
+                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                              <button onClick={() => setDetail(l)} style={btn('#F0F2F4', '#111')}>View</button>
+                              <button disabled={busy} onClick={() => act('feature', { ids: [l.id], value: !l.is_featured }, l.is_featured ? 'Removed from featured' : 'Featured')} style={btn(l.is_featured ? '#6B7280' : '#FBBF24', l.is_featured ? '#fff' : '#111')}>{l.is_featured ? 'Unfeature' : 'Feature'}</button>
+                              {st === 'active'
+                                ? <button disabled={busy} onClick={() => act('status', { ids: [l.id], status: 'hidden' }, 'Listing hidden')} style={btn('#374151')}>Hide</button>
+                                : <button disabled={busy} onClick={() => act('status', { ids: [l.id], status: 'active' }, 'Listing activated')} style={btn(GREEN)}>Activate</button>}
+                              <button disabled={busy} onClick={() => askDelete([l.id], l.title)} style={btn('#FEE4E2', '#B42318')}>Delete</button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div style={{ ...sub, marginTop: '10px' }}>Showing {fmt(shown.length)} of {fmt(total)} listings</div>
+          </>
         )}
 
         {/* SELLERS */}
         {tab === 'sellers' && (
           <>
-            <div style={{ ...card, padding: '12px 16px', marginBottom: '14px', fontSize: '12px', color: '#6B7280', background: '#FBFBFC' }}>
-              Sellers below are derived from people who have posted listings. Full account management (ban, reset, delete) lives in your Supabase dashboard → Authentication → Users, which can't be exposed safely in the browser.
+            <div style={note}>
+              Every account registered on the site. Banning a seller signs them out, stops them signing in or posting, and hides their active listings. You can unban at any time.
             </div>
             <div style={{ ...card, overflow: 'hidden' }}>
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
                   <thead><tr>
-                    <th style={th}>Name</th><th style={th}>Phone</th><th style={th}>Listings</th><th style={th}>Total views</th>
+                    <th style={th}>Seller</th><th style={th}>Phone</th><th style={th}>Joined</th><th style={th}>Last sign-in</th>
+                    <th style={th}>Listings</th><th style={th}>Views</th><th style={th}>Status</th><th style={th}>Actions</th>
                   </tr></thead>
                   <tbody>
-                    {sellers.length === 0 && !loading && (
-                      <tr><td style={{ ...td, textAlign: 'center', color: '#9CA3AF', padding: '40px' }} colSpan={4}>No sellers yet.</td></tr>
+                    {sellerRows.length === 0 && !loading && (
+                      <tr><td style={{ ...td, textAlign: 'center', color: '#9CA3AF', padding: '40px' }} colSpan={8}>No accounts yet.</td></tr>
                     )}
-                    {sellers.sort((a, b) => b.count - a.count).map(s => (
-                      <tr key={s.user_id}>
-                        <td style={td}>{s.name}</td>
-                        <td style={td}>{s.phone}</td>
-                        <td style={td}>{fmt(s.count)}</td>
+                    {sellerRows.map(s => (
+                      <tr key={s.p.id || 'unknown'}>
+                        <td style={td}>
+                          <div style={{ fontWeight: 600 }}>{whoLabel(s.p.id)} {s.p.isOwner && <span style={pill('#EEF2FF', '#3730A3')}>You</span>}</div>
+                          <div style={sub}>{s.p.email || '—'}</div>
+                        </td>
+                        <td style={td}>{s.p.phone || '—'}</td>
+                        <td style={td}>{dateStr(s.p.joined)}</td>
+                        <td style={td}>{s.p.lastSeen ? ago(s.p.lastSeen) : '—'}</td>
+                        <td style={td}>{fmt(s.count)}<span style={{ color: '#9CA3AF' }}> · {fmt(s.active)} active</span></td>
                         <td style={td}>{fmt(s.views)}</td>
+                        <td style={td}>{s.p.banned ? <span style={pill('#FEF3F2', '#B42318')}>Banned</span> : <span style={pill('#ECFDF3', '#067647')}>Active</span>}</td>
+                        <td style={td}>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            {s.count > 0 && <button onClick={() => goListings({ seller: s.p.id })} style={btn('#F0F2F4', '#111')}>Listings</button>}
+                            {s.p.id && <a href={`/${locale}/seller/${s.p.id}`} target="_blank" rel="noreferrer" style={{ ...btn('#F0F2F4', '#111'), textDecoration: 'none' }}>Profile</a>}
+                            {!s.p.isOwner && s.p.id && s.p.id !== 'unknown' && (s.p.banned
+                              ? <button disabled={busy} onClick={() => askUnban(s.p)} style={btn(GREEN)}>Unban</button>
+                              : <button disabled={busy} onClick={() => askBan(s.p, s.active)} style={btn('#FEE4E2', '#B42318')}>Ban</button>)}
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -311,35 +596,112 @@ export default function Admin() {
         {/* REPORTS */}
         {tab === 'reports' && (
           <>
-            <div style={{ ...card, padding: '12px 16px', marginBottom: '14px', fontSize: '12px', color: '#6B7280', background: '#FBFBFC' }}>
-              Listings reported by users for review. Open the listing to inspect it, then hide or delete it from the Listings tab if needed.
+            <div style={{ display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>
+              {[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']].map(([k, label]) => (
+                <button key={k} onClick={() => setFReport(k)} style={chip(fReport === k)}>{label} {fmt(k === 'all' ? reports.length : reports.filter(r => (r.status || 'open') === k).length)}</button>
+              ))}
             </div>
-            {reports.length === 0 ? (
+            {reports.filter(r => fReport === 'all' || (r.status || 'open') === fReport).length === 0 ? (
               <div style={{ ...card, padding: '40px', textAlign: 'center' }}>
                 <div style={{ fontSize: '32px', marginBottom: '10px' }}>⚑</div>
-                <div style={{ fontSize: '15px', fontWeight: 700, color: '#111', marginBottom: '6px' }}>No reports</div>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: '#111', marginBottom: '6px' }}>{fReport === 'open' ? 'No open reports' : 'No reports'}</div>
                 <div style={{ fontSize: '13px', color: '#6B7280' }}>When a user reports a listing, it shows up here for review.</div>
               </div>
             ) : (
               <div style={{ ...card, overflow: 'hidden' }}>
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '640px' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
                     <thead><tr>
-                      <th style={th}>Date</th><th style={th}>Listing</th><th style={th}>Reason</th><th style={th}>Details</th><th style={th}>Action</th>
+                      <th style={th}>Reported</th><th style={th}>Listing</th><th style={th}>Reason</th><th style={th}>Details</th><th style={th}>Reported by</th><th style={th}>Actions</th>
                     </tr></thead>
                     <tbody>
-                      {reports.map((r, i) => {
+                      {reports.filter(r => fReport === 'all' || (r.status || 'open') === fReport).map((r, i) => {
                         const l = listings.find(x => x.id === r.listing_id)
+                        const open = (r.status || 'open') === 'open'
                         return (
                           <tr key={r.id || i}>
-                            <td style={td}>{r.created_at ? new Date(r.created_at).toLocaleDateString() : '—'}</td>
-                            <td style={td}>{l ? l.title : (r.listing_id || '—')}</td>
-                            <td style={td}><span style={pill('#FEF3F2', '#B42318')}>{r.reason || '—'}</span></td>
-                            <td style={{ ...td, maxWidth: '260px', whiteSpace: 'normal' }}>{r.details || '—'}</td>
+                            <td style={td}><div style={{ whiteSpace: 'nowrap' }}>{ago(r.created_at)}</div><div style={sub}>{dateStr(r.created_at)}</div></td>
                             <td style={td}>
-                              {l
-                                ? <button onClick={() => { setTab('listings') }} style={btn('#374151')}>Review in Listings</button>
-                                : <span style={{ fontSize: '12px', color: '#9CA3AF' }}>Listing removed</span>}
+                              {l ? (
+                                <div onClick={() => setDetail(l)} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
+                                  <Thumb l={l} size={40} />
+                                  <div style={{ minWidth: 0 }}>
+                                    <div style={{ fontWeight: 600, maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.title}</div>
+                                    <div style={sub}>{whoLabel(l.user_id)} · <span style={statusPill(stOf(l))}>{stOf(l)}</span></div>
+                                  </div>
+                                </div>
+                              ) : <span style={{ fontSize: '12px', color: '#9CA3AF' }}>Listing removed</span>}
+                            </td>
+                            <td style={td}><span style={pill('#FEF3F2', '#B42318')}>{r.reason || '—'}</span></td>
+                            <td style={{ ...td, maxWidth: '240px', whiteSpace: 'normal' }}>{r.details || '—'}</td>
+                            <td style={td}>{r.reporter_id ? whoLabel(r.reporter_id) : '—'}<div style={sub}>{who(r.reporter_id).email}</div></td>
+                            <td style={td}>
+                              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                {l && stOf(l) === 'active' && <button disabled={busy} onClick={() => act('status', { ids: [l.id], status: 'hidden' }, 'Listing hidden')} style={btn('#374151')}>Hide listing</button>}
+                                {l && <button disabled={busy} onClick={() => askDelete([l.id], l.title)} style={btn('#FEE4E2', '#B42318')}>Delete listing</button>}
+                                {r.id && (open
+                                  ? <button disabled={busy} onClick={() => act('report_status', { ids: [r.id], status: 'resolved' }, 'Report resolved')} style={btn(GREEN)}>Mark resolved</button>
+                                  : <button disabled={busy} onClick={() => act('report_status', { ids: [r.id], status: 'open' }, 'Report reopened')} style={btn('#F0F2F4', '#111')}>Reopen</button>)}
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* AI CHECKS */}
+        {tab === 'checks' && (
+          <>
+            <div style={note}>
+              Every listing and photo is checked automatically before it is published. Blocked items never reach the site. Review them here to catch repeat offenders, or an honest seller who was blocked by mistake.
+            </div>
+            {!modlogReady && <div style={{ ...card, padding: '14px 16px', marginBottom: '14px', fontSize: '13px', color: '#B54708', background: '#FFFAEB', borderColor: '#FEDF89' }}>The check history table is not set up in the database yet, so nothing is being recorded.</div>}
+            <div style={{ display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>
+              {[['blocked', 'Blocked', blocked.length], ['approved', 'Approved', modlog.length - blocked.length], ['all', 'All', modlog.length]].map(([k, label, n]) => (
+                <button key={k as string} onClick={() => setFCheck(k as string)} style={chip(fCheck === k)}>{label} {fmt(n as number)}</button>
+              ))}
+            </div>
+            {modlog.filter(m => fCheck === 'all' || (fCheck === 'blocked' ? !m.approved : m.approved)).length === 0 ? (
+              <div style={{ ...card, padding: '40px', textAlign: 'center' }}>
+                <div style={{ fontSize: '32px', marginBottom: '10px' }}>🛡</div>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: '#111', marginBottom: '6px' }}>Nothing here yet</div>
+                <div style={{ fontSize: '13px', color: '#6B7280' }}>Checks are recorded from the moment this page was added. Each new posting attempt will appear here.</div>
+              </div>
+            ) : (
+              <div style={{ ...card, overflow: 'hidden' }}>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '940px' }}>
+                    <thead><tr>
+                      <th style={th}>When</th><th style={th}>Submitted by</th><th style={th}>What was submitted</th><th style={th}>Result</th><th style={th}>Why</th><th style={th}>Actions</th>
+                    </tr></thead>
+                    <tbody>
+                      {modlog.filter(m => fCheck === 'all' || (fCheck === 'blocked' ? !m.approved : m.approved)).map((m, i) => {
+                        const p = who(m.user_id)
+                        return (
+                          <tr key={m.id || i}>
+                            <td style={td}><div style={{ whiteSpace: 'nowrap' }}>{ago(m.created_at)}</div><div style={sub}>{dateStr(m.created_at)} {timeStr(m.created_at)}</div></td>
+                            <td style={td}>{m.user_id ? <SellerCell id={m.user_id} /> : <span style={{ color: '#9CA3AF' }}>Not signed in</span>}</td>
+                            <td style={{ ...td, maxWidth: '300px', whiteSpace: 'normal' }}>
+                              <div style={{ fontWeight: 600 }}>{m.title || '—'} {isNew(m.created_at) && !m.approved && <span style={pill('#FFFAEB', '#B54708')}>NEW</span>}</div>
+                              <div style={sub}>{[m.source === 'image' ? 'Photo' : 'Listing text', m.category, m.price].filter(Boolean).join(' · ')}</div>
+                              {m.description && <div style={{ fontSize: '12px', color: '#6B7280', marginTop: '4px', maxHeight: '54px', overflow: 'hidden' }}>{m.description}</div>}
+                            </td>
+                            <td style={td}>{m.approved ? <span style={pill('#ECFDF3', '#067647')}>Approved</span> : <span style={pill('#FEF3F2', '#B42318')}>Blocked</span>}{m.risk_level && <div style={sub}>{m.risk_level} risk</div>}</td>
+                            <td style={{ ...td, maxWidth: '260px', whiteSpace: 'normal' }}>
+                              {m.reason || '—'}
+                              {Array.isArray(m.flags) && m.flags.length > 0 && <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '5px' }}>{m.flags.map((f: string, j: number) => <span key={j} style={pill('#F0F2F4', '#374151')}>{f}</span>)}</div>}
+                            </td>
+                            <td style={td}>
+                              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                {m.user_id && <button onClick={() => goListings({ seller: m.user_id })} style={btn('#F0F2F4', '#111')}>Their listings</button>}
+                                {m.user_id && !p.isOwner && !p.banned && !m.approved && <button disabled={busy} onClick={() => askBan(p, listings.filter(l => l.user_id === m.user_id && stOf(l) === 'active').length)} style={btn('#FEE4E2', '#B42318')}>Ban</button>}
+                              </div>
                             </td>
                           </tr>
                         )
@@ -365,25 +727,31 @@ export default function Admin() {
                 <div style={{ fontSize: '32px', marginBottom: '10px' }}>◆</div>
                 <div style={{ fontSize: '15px', fontWeight: 700, color: '#111', marginBottom: '6px' }}>No boost payments yet</div>
                 <div style={{ fontSize: '13px', color: '#6B7280', maxWidth: '420px', margin: '0 auto' }}>
-                  When sellers pay to boost listings, each payment appears here. Connect Stripe to start accepting boost payments.
+                  When sellers pay to boost listings, each payment appears here.
                 </div>
               </div>
             ) : (
               <div style={{ ...card, overflow: 'hidden' }}>
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
                     <thead><tr>
-                      <th style={th}>Date</th><th style={th}>Listing</th><th style={th}>Amount</th><th style={th}>Status</th>
+                      <th style={th}>Date</th><th style={th}>Listing</th><th style={th}>Seller</th><th style={th}>Tier</th><th style={th}>Amount</th><th style={th}>Paid via</th><th style={th}>Boost ends</th>
                     </tr></thead>
                     <tbody>
-                      {boosts.map((b, i) => (
-                        <tr key={b.id || i}>
-                          <td style={td}>{b.created_at ? new Date(b.created_at).toLocaleDateString() : '—'}</td>
-                          <td style={td}>{b.listing_id || '—'}</td>
-                          <td style={td}>{money(Number(b.amount) || Number(b.amount_etb) || 0)}</td>
-                          <td style={td}>{b.status || '—'}</td>
-                        </tr>
-                      ))}
+                      {boosts.map((b, i) => {
+                        const l = listings.find(x => x.id === b.listing_id)
+                        return (
+                          <tr key={b.id || i}>
+                            <td style={td}>{dateStr(b.created_at)}</td>
+                            <td style={td}>{l ? <span onClick={() => setDetail(l)} style={{ cursor: 'pointer', fontWeight: 600 }}>{l.title}</span> : <span style={{ color: '#9CA3AF' }}>Listing removed</span>}</td>
+                            <td style={td}>{l ? whoLabel(l.user_id) : '—'}</td>
+                            <td style={td}>{b.tier || '—'}</td>
+                            <td style={td}>{b.currency && b.currency !== 'ETB' ? `${b.currency} ${fmt(Number(b.amount) || Number(b.amount_usd) || 0)}` : money(Number(b.amount) || 0)}</td>
+                            <td style={td}>{b.provider || '—'}</td>
+                            <td style={td}>{dateStr(b.boost_expires_at)}</td>
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -395,7 +763,7 @@ export default function Admin() {
         {/* SITE ACCESS */}
         {tab === 'access' && (
           <>
-            <div style={{ ...card, padding: '12px 16px', marginBottom: '14px', fontSize: '12px', color: '#6B7280', background: '#FBFBFC' }}>
+            <div style={note}>
               This is the shared username and password testers type to open the whole site. Changing it here updates it everywhere within about 30 seconds — share the new values with your testers.
             </div>
             <div style={{ ...card, padding: '22px', maxWidth: '440px' }}>
@@ -430,19 +798,93 @@ export default function Admin() {
         )}
       </main>
 
-      {/* Delete confirm */}
-      {confirmDelete && (
+      {/* Listing detail */}
+      {detail && (() => {
+        const l = listings.find(x => x.id === detail.id) || detail
+        const p = who(l.user_id)
+        const st = stOf(l)
+        const imgs: string[] = Array.isArray(l.image_urls) ? l.image_urls : []
+        const facts: [string, any][] = [
+          ['Category', [l.category, l.subcategory].filter(Boolean).join(' · ')], ['Location', [l.neighbourhood, l.city].filter(Boolean).join(', ')],
+          ['Posted', dateStr(l.created_at) + ' ' + timeStr(l.created_at)], ['Views', fmt(l.views || 0)],
+          ['Contact phone', l.contact_phone], ['Boost ends', l.boost_expires_at ? dateStr(l.boost_expires_at) : ''], ['Listing ID', l.id],
+        ]
+        const their = listings.filter(x => x.user_id === l.user_id)
+        return (
+          <div onClick={() => setDetail(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', justifyContent: 'flex-end', zIndex: 150 }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: '520px', maxWidth: '100%', height: '100%', background: '#fff', overflowY: 'auto', padding: '22px 24px', boxShadow: '-10px 0 30px rgba(0,0,0,0.15)' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', marginBottom: '14px' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: '18px', fontWeight: 800, color: '#111', lineHeight: 1.25 }}>{l.title}</div>
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: '#111', marginTop: '6px' }}>{l.price_label}</div>
+                  <div style={{ display: 'flex', gap: '5px', marginTop: '8px', flexWrap: 'wrap' }}>
+                    <span style={statusPill(st)}>{st}</span>
+                    {l.is_featured && <span style={pill('#FFF7E6', '#B7791F')}>★ Featured</span>}
+                    {isNew(l.created_at) && l.user_id !== OWNER_ID && <span style={pill('#ECFDF3', '#067647')}>NEW</span>}
+                  </div>
+                </div>
+                <button onClick={() => setDetail(null)} style={{ ...btn('#F0F2F4', '#111'), fontSize: '14px' }}>✕</button>
+              </div>
+
+              {imgs.length > 0 ? (
+                <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', marginBottom: '16px', paddingBottom: '4px' }}>
+                  {imgs.map((src, i) => <a key={i} href={src} target="_blank" rel="noreferrer" style={{ flexShrink: 0 }}><img src={src} alt="" style={{ height: '170px', borderRadius: '10px', display: 'block', background: '#F0F2F4' }} onError={e => { e.currentTarget.style.display = 'none' }} /></a>)}
+                </div>
+              ) : <div style={{ ...note, marginBottom: '16px' }}>This listing has no photos.</div>}
+
+              <div style={{ ...card, padding: '14px 16px', marginBottom: '14px' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase', color: '#9CA3AF', marginBottom: '8px' }}>Posted by</div>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: '#111' }}>{whoLabel(l.user_id)} {p.isOwner && <span style={pill('#EEF2FF', '#3730A3')}>You · sample</span>} {p.banned && <span style={pill('#FEF3F2', '#B42318')}>Banned</span>}</div>
+                <div style={{ fontSize: '13px', color: '#444', marginTop: '4px', lineHeight: 1.6 }}>
+                  {p.email && <div>{p.email}</div>}
+                  {(p.phone || l.contact_phone) && <div>{p.phone || l.contact_phone}</div>}
+                  <div style={{ color: '#9CA3AF' }}>Joined {dateStr(p.joined)} · {their.length} listing{their.length === 1 ? '' : 's'}{p.lastSeen ? ' · last sign-in ' + ago(p.lastSeen) : ''}</div>
+                </div>
+                <div style={{ display: 'flex', gap: '6px', marginTop: '10px', flexWrap: 'wrap' }}>
+                  <button onClick={() => { setDetail(null); goListings({ seller: l.user_id }) }} style={btn('#F0F2F4', '#111')}>All their listings</button>
+                  {!p.isOwner && l.user_id && (p.banned
+                    ? <button disabled={busy} onClick={() => askUnban(p)} style={btn(GREEN)}>Unban</button>
+                    : <button disabled={busy} onClick={() => askBan(p, their.filter(x => stOf(x) === 'active').length)} style={btn('#FEE4E2', '#B42318')}>Ban seller</button>)}
+                </div>
+              </div>
+
+              <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase', color: '#9CA3AF', marginBottom: '6px' }}>Description</div>
+              <div style={{ fontSize: '13px', color: '#222', lineHeight: 1.6, whiteSpace: 'pre-wrap', marginBottom: '16px' }}>{l.description || '—'}</div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', rowGap: '7px', fontSize: '13px', marginBottom: '20px' }}>
+                {facts.filter(f => f[1]).map(([k, v]) => <div key={k} style={{ display: 'contents' }}><div style={{ color: '#9CA3AF' }}>{k}</div><div style={{ color: '#222', wordBreak: 'break-word' }}>{String(v)}</div></div>)}
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', borderTop: '1px solid #F0F0F0', paddingTop: '14px' }}>
+                {st === 'active' && <a href={`/${locale}/listing/${l.id}`} target="_blank" rel="noreferrer" style={{ ...btn('#111'), textDecoration: 'none' }}>Open on site ↗</a>}
+                <button disabled={busy} onClick={() => act('feature', { ids: [l.id], value: !l.is_featured }, l.is_featured ? 'Removed from featured' : 'Featured')} style={btn(l.is_featured ? '#6B7280' : '#FBBF24', l.is_featured ? '#fff' : '#111')}>{l.is_featured ? 'Unfeature' : 'Feature'}</button>
+                {st === 'active'
+                  ? <button disabled={busy} onClick={() => act('status', { ids: [l.id], status: 'hidden' }, 'Listing hidden')} style={btn('#374151')}>Hide</button>
+                  : <button disabled={busy} onClick={() => act('status', { ids: [l.id], status: 'active' }, 'Listing activated')} style={btn(GREEN)}>Activate</button>}
+                <button disabled={busy} onClick={() => askDelete([l.id], l.title)} style={btn('#FEE4E2', '#B42318')}>Delete</button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* Confirm */}
+      {confirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200, padding: '20px' }}>
-          <div style={{ ...card, padding: '24px', maxWidth: '380px', width: '100%' }}>
-            <div style={{ fontSize: '16px', fontWeight: 800, color: '#111', marginBottom: '8px' }}>Delete this listing?</div>
-            <div style={{ fontSize: '13px', color: '#6B7280', marginBottom: '4px' }}>{confirmDelete.title}</div>
-            <div style={{ fontSize: '12px', color: '#B42318', marginBottom: '20px' }}>This permanently removes it from the database and can’t be undone.</div>
+          <div style={{ ...card, padding: '24px', maxWidth: '400px', width: '100%' }}>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: '#111', marginBottom: '8px' }}>{confirm.title}</div>
+            <div style={{ fontSize: '13px', color: confirm.danger ? '#B42318' : '#6B7280', marginBottom: '20px', lineHeight: 1.5 }}>{confirm.body}</div>
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-              <button onClick={() => setConfirmDelete(null)} style={btn('#F0F2F4', '#111')}>Cancel</button>
-              <button disabled={busyId === confirmDelete.id} onClick={() => doDelete(confirmDelete)} style={btn('#D92D20')}>Delete permanently</button>
+              <button onClick={() => setConfirm(null)} style={btn('#F0F2F4', '#111')}>Cancel</button>
+              <button disabled={busy} onClick={async () => { const c = confirm; await c.run(); setConfirm(null) }} style={btn(confirm.danger ? '#D92D20' : GREEN)}>{confirm.label}</button>
             </div>
           </div>
         </div>
+      )}
+
+      {/* Toast */}
+      {toast && (
+        <div style={{ position: 'fixed', bottom: '22px', left: '50%', transform: 'translateX(-50%)', background: toast.bad ? '#B42318' : '#111', color: '#fff', fontSize: '13px', fontWeight: 600, padding: '10px 18px', borderRadius: '10px', zIndex: 300, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', maxWidth: '90vw' }}>{toast.msg}</div>
       )}
     </div>
   )
