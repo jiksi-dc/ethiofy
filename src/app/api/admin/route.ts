@@ -1,0 +1,158 @@
+import { createClient as createServiceClient } from '@supabase/supabase-js'
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
+import { NextRequest, NextResponse } from 'next/server'
+
+// Owner-only admin API. Every request is checked on the server against the
+// signed-in session, then runs with the service-role key so the owner can see
+// and manage everything (other sellers' listings, reports, payments, users).
+const OWNER_ID = 'f4e58c4a-8753-4967-a60b-fb89b0094807'
+
+export const dynamic = 'force-dynamic'
+
+const json = (body: any, status = 200) =>
+  NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
+
+async function ownerOrNull() {
+  const cookieStore = await cookies()
+  const auth = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookies: { getAll() { return cookieStore.getAll() }, setAll() {} } }
+  )
+  const { data: { user } } = await auth.auth.getUser()
+  return user && user.id === OWNER_ID ? user : null
+}
+
+function service() {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!key) return null
+  return createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+}
+
+export async function GET() {
+  const owner = await ownerOrNull()
+  if (!owner) return json({ error: 'forbidden' }, 403)
+  const db = service()
+  if (!db) return json({ error: 'service_key_missing' }, 500)
+
+  const [l, r, b, m, p, g] = await Promise.all([
+    db.from('listings').select('*').order('created_at', { ascending: false }).limit(2000),
+    db.from('reports').select('*').order('created_at', { ascending: false }).limit(1000),
+    db.from('boost_payments').select('*').order('created_at', { ascending: false }).limit(1000),
+    db.from('moderation_log').select('*').order('created_at', { ascending: false }).limit(1000),
+    db.from('profiles').select('id, full_name, phone, country, created_at').limit(5000),
+    db.from('site_settings').select('gate_user, gate_pwd').eq('id', 1).maybeSingle(),
+  ])
+
+  // Accounts (email, sign-in, ban state) live in Supabase Auth.
+  const users: any[] = []
+  try {
+    for (let page = 1; page <= 10; page++) {
+      const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 })
+      if (error || !data?.users?.length) break
+      for (const u of data.users as any[]) {
+        users.push({
+          id: u.id,
+          email: u.email || null,
+          phone: u.phone || null,
+          created_at: u.created_at,
+          last_sign_in_at: u.last_sign_in_at || null,
+          banned_until: u.banned_until || null,
+          name: u.user_metadata?.full_name || u.user_metadata?.name || null,
+        })
+      }
+      if (data.users.length < 1000) break
+    }
+  } catch {}
+
+  return json({
+    owner_id: OWNER_ID,
+    listings: l.data || [],
+    reports: r.data || [],
+    boosts: b.data || [],
+    modlog: m.data || [],
+    modlog_ready: !m.error,
+    profiles: p.data || [],
+    users,
+    gate: g.data || null,
+    server_time: new Date().toISOString(),
+  })
+}
+
+export async function POST(req: NextRequest) {
+  const owner = await ownerOrNull()
+  if (!owner) return json({ error: 'forbidden' }, 403)
+  const db = service()
+  if (!db) return json({ error: 'service_key_missing' }, 500)
+
+  let body: any = {}
+  try { body = await req.json() } catch {}
+  const action = String(body.action || '')
+  const ids: string[] = Array.isArray(body.ids) ? body.ids.filter((x: any) => typeof x === 'string').slice(0, 500) : []
+
+  try {
+    if (action === 'feature') {
+      if (!ids.length) return json({ error: 'ids required' }, 400)
+      const { error } = await db.from('listings').update({ is_featured: !!body.value }).in('id', ids)
+      if (error) throw error
+      return json({ ok: true })
+    }
+
+    if (action === 'status') {
+      const status = String(body.status || '')
+      if (!ids.length || !['active', 'hidden', 'expired', 'sold'].includes(status)) return json({ error: 'bad request' }, 400)
+      const { error } = await db.from('listings').update({ status }).in('id', ids)
+      if (error) throw error
+      return json({ ok: true })
+    }
+
+    if (action === 'delete') {
+      if (!ids.length) return json({ error: 'ids required' }, 400)
+      const { error } = await db.from('listings').delete().in('id', ids)
+      if (error) throw error
+      return json({ ok: true })
+    }
+
+    if (action === 'ban' || action === 'unban') {
+      const userId = String(body.user_id || '')
+      if (!userId) return json({ error: 'user_id required' }, 400)
+      if (userId === OWNER_ID) return json({ error: 'The owner account cannot be banned.' }, 400)
+      const { error } = await db.auth.admin.updateUserById(userId, {
+        ban_duration: action === 'ban' ? '876000h' : 'none',
+      } as any)
+      if (error) throw error
+      let hidden = 0
+      if (action === 'ban') {
+        const { data } = await db.from('listings').update({ status: 'hidden' })
+          .eq('user_id', userId).eq('status', 'active').select('id')
+        hidden = data?.length || 0
+      }
+      return json({ ok: true, hidden })
+    }
+
+    if (action === 'report_status') {
+      const status = String(body.status || '')
+      if (!ids.length || !['open', 'resolved'].includes(status)) return json({ error: 'bad request' }, 400)
+      const { error } = await db.from('reports').update({ status }).in('id', ids)
+      if (error) throw error
+      return json({ ok: true })
+    }
+
+    if (action === 'gate') {
+      const gate_user = String(body.gate_user || '')
+      const gate_pwd = String(body.gate_pwd || '')
+      if (!gate_user || !gate_pwd) return json({ error: 'Both fields are required.' }, 400)
+      const { error } = await db.from('site_settings')
+        .update({ gate_user, gate_pwd, updated_at: new Date().toISOString() }).eq('id', 1)
+      if (error) throw error
+      return json({ ok: true })
+    }
+
+    return json({ error: 'unknown action' }, 400)
+  } catch (e: any) {
+    return json({ error: e?.message || 'Action failed' }, 500)
+  }
+}
