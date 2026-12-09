@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { logModeration } from '../_lib/modlog'
 
 export async function POST(request: NextRequest) {
+  let submitted: any = {}
   try {
     const { title, description, category, price } = await request.json()
+    submitted = { title, description, category, price: price == null ? '' : String(price) }
 
     const prompt = `You are a content moderator for Ethiofy, Ethiopia's #1 marketplace. 
 Analyze this listing and determine if it should be approved or rejected.
@@ -51,9 +54,11 @@ Respond in JSON format only:
     const text = data.content[0].text
     const result = JSON.parse(text.replace(/```json|```/g, '').trim())
 
+    await logModeration({ source: 'text', approved: result.approved === true, reason: result.reason, risk_level: result.risk_level, flags: result.flags, ...submitted })
     return NextResponse.json(result)
   } catch (error) {
     console.error('Moderation error:', error)
+    await logModeration({ source: 'text', approved: false, reason: 'Automatic check could not run (service error). Listing was not published.', risk_level: 'high', flags: ['moderation_error'], ...submitted })
     return NextResponse.json({ approved: false, reason: 'We could not verify this listing right now. Please try posting again in a few minutes.', risk_level: 'high', flags: ['moderation_error'] })
   }
 }
