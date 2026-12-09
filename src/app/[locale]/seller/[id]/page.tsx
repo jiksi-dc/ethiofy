@@ -6,7 +6,7 @@ import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BrandLogo from '@/components/BrandLogo'
 import SampleBand from '@/components/SampleBand'
-import { SAMPLE_OWNER_ID } from '@/lib/samples'
+import { SAMPLE_OWNER_ID, sampleText } from '@/lib/samples'
 
 interface Profile {
   id: string; full_name: string; phone: string; verified: boolean; created_at: string
@@ -112,7 +112,7 @@ export default function SellerProfile() {
       {sellerId === SAMPLE_OWNER_ID && (
         <div style={{background:'#FFFBEB',borderBottom:'1px solid #FDE68A'}}>
           <div style={{maxWidth:'1280px',margin:'0 auto',padding:'12px 20px',fontSize:'14px',color:'#92400E',lineHeight:1.5}}>
-            <strong>These are demo samples.</strong> They show how ads look on Ethiofy. They are not real ads, so there is nothing to buy, rent or apply for.
+            <strong>{sampleText(locale).sellerStrong}</strong> {sampleText(locale).sellerRest}
           </div>
         </div>
       )}
@@ -179,7 +179,7 @@ export default function SellerProfile() {
                   onClick={() => window.location.href = `/${locale}/listing/${l.id}`}
                   style={{background:'#fff',borderRadius:'12px',overflow:'hidden',border:'1px solid #F3F4F6',cursor:'pointer'}}>
                   <div style={{height:'160px',background:'#F9FAFB',position:'relative'}}>
-                    {sellerId === SAMPLE_OWNER_ID && <SampleBand/>}
+                    {sellerId === SAMPLE_OWNER_ID && <SampleBand locale={locale}/>}
                     {img && <img src={img} alt={l.title} style={{width:'100%',height:'100%',objectFit:'contain'}}/>}
                     <div style={{position:'absolute',bottom:sellerId === SAMPLE_OWNER_ID?'30px':'8px',left:'8px',background:'rgba(0,0,0,0.7)',color:'white',fontSize:'12px',fontWeight:700,padding:'3px 8px',borderRadius:'6px'}}>
                       {l.price_label}
