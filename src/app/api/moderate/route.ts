@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { logModeration } from '../_lib/modlog'
+import { sessionUser } from '../_lib/session'
+import { issueApproval } from '../_lib/approval'
 
 export async function POST(request: NextRequest) {
   let submitted: any = {}
@@ -59,8 +61,11 @@ Respond in JSON format only:
     const cleaned = text.replace(/```json|```/g, '').trim()
     const result = JSON.parse((cleaned.match(/\{[\s\S]*\}/) || [cleaned])[0])
 
-    await logModeration({ source: 'text', approved: result.approved === true, reason: result.reason, risk_level: result.risk_level, flags: result.flags, ...submitted })
-    return NextResponse.json(result)
+    const user = await sessionUser()
+    await logModeration({ source: 'text', approved: result.approved === true, reason: result.reason, risk_level: result.risk_level, flags: result.flags, user_id: user?.id || null, ...submitted })
+    // A signed approval, valid only for this exact text and this user, is required to save the listing.
+    const approval = result.approved === true && user ? issueApproval(user.id, { title, description, category, price }) : null
+    return NextResponse.json({ ...result, approval })
   } catch (error) {
     console.error('Moderation error:', error)
     await logModeration({ source: 'text', approved: false, reason: 'Automatic check could not run. Listing was not published. Cause: ' + String((error as any)?.message || error).slice(0, 400), risk_level: 'high', flags: ['moderation_error'], ...submitted })
