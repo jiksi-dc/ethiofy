@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
+import { logModeration } from '../_lib/modlog'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -108,6 +109,7 @@ export async function POST(request: NextRequest) {
     // 4. Claude vision moderation
     const verdict = await moderateImage(buffer.toString('base64'), sniff.mime)
     if (!verdict.approved) {
+      await logModeration({ source: 'image', approved: false, reason: verdict.reason, title: 'Photo: ' + (file.name || 'upload'), user_id: user.id })
       return NextResponse.json(
         { error: `Image rejected: ${verdict.reason || 'does not meet marketplace guidelines'}` },
         { status: 422 }
