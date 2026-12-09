@@ -25,7 +25,7 @@ function sniffImage(buf: Buffer): { ok: boolean; ext: string; mime: string } {
 }
 
 // Claude vision check — images must pass the same bar as listing text
-async function moderateImage(base64: string, mime: string): Promise<{ approved: boolean; reason: string }> {
+async function moderateImage(base64: string, mime: string): Promise<{ approved: boolean; reason: string; cause?: string }> {
   const visionMime = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime) ? mime : null
   if (!visionMime) return { approved: true, reason: 'Format not supported for vision check' }
   try {
@@ -37,7 +37,7 @@ async function moderateImage(base64: string, mime: string): Promise<{ approved: 
         'anthropic-version': '2023-06-01'
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5-20250929',
+        model: 'claude-sonnet-5-5',
         max_tokens: 300,
         messages: [{
           role: 'user',
@@ -67,13 +67,17 @@ Respond ONLY with JSON, no preamble, no markdown:
         }]
       })
     })
-    if (!res.ok) return { approved: true, reason: 'Vision service unavailable' }
+    if (!res.ok) {
+      let detail = ''
+      try { const e = await res.json(); detail = `${e?.error?.type || ''} - ${e?.error?.message || ''}` } catch {}
+      return { approved: false, reason: 'We could not verify this photo right now. Please try again in a few minutes.', cause: `AI service ${res.status}: ${detail}`.slice(0, 400) }
+    }
     const data = await res.json()
     const text = data?.content?.[0]?.text || ''
     const parsed = JSON.parse(text.replace(/```json|```/g, '').trim())
     return { approved: parsed.approved !== false, reason: parsed.reason || '' }
-  } catch {
-    return { approved: true, reason: 'Vision check failed open' }
+  } catch (e: any) {
+    return { approved: false, reason: 'We could not verify this photo right now. Please try again in a few minutes.', cause: String(e?.message || e).slice(0, 400) }
   }
 }
 
@@ -109,9 +113,9 @@ export async function POST(request: NextRequest) {
     // 4. Claude vision moderation
     const verdict = await moderateImage(buffer.toString('base64'), sniff.mime)
     if (!verdict.approved) {
-      await logModeration({ source: 'image', approved: false, reason: verdict.reason, title: 'Photo: ' + (file.name || 'upload'), user_id: user.id })
+      await logModeration({ source: 'image', approved: false, reason: verdict.cause ? 'Photo check could not run. Photo was not published. Cause: ' + verdict.cause : verdict.reason, flags: verdict.cause ? ['moderation_error'] : [], title: 'Photo: ' + (file.name || 'upload'), user_id: user.id })
       return NextResponse.json(
-        { error: `Image rejected: ${verdict.reason || 'does not meet marketplace guidelines'}` },
+        { error: verdict.cause ? verdict.reason : `Image rejected: ${verdict.reason || 'does not meet marketplace guidelines'}` },
         { status: 422 }
       )
     }
