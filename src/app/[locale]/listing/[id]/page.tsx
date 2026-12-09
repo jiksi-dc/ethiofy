@@ -7,7 +7,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BackHomeBar from '@/components/BackHomeBar'
 import BrandLogo from '@/components/BrandLogo'
 import SampleBand from '@/components/SampleBand'
-import { isSample } from '@/lib/samples'
+import { isSample, sampleText } from '@/lib/samples'
 
 const LISTING_COLS = 'id,title,description,price,price_label,category,subcategory,city,neighbourhood,status,views,created_at,user_id,image_urls,price_amount,price_currency,is_featured,is_top,boost_expires_at,admission_fee,event_date,event_end_date,event_time,venue,website,organizer,region,area_sqm,body_condition,body_type,employment_type,fuel_type,mechanical_condition,mileage,seller_type,bedrooms,bathrooms,make,model,year,transmission,purpose,company,salary,condition,capacity,address,amenities'
 
@@ -359,7 +359,7 @@ const markAsSold = async () => {
       {isSample(listing) && (
         <div style={{background:'#FFFBEB',borderBottom:'1px solid #FDE68A'}}>
           <div style={{maxWidth:'1280px',margin:'0 auto',padding:'12px 20px',fontSize:'14px',color:'#92400E',lineHeight:1.5}}>
-            <strong>This is a demo sample.</strong> It shows how an ad looks on Ethiofy. It is not a real ad, so there is nothing to buy, rent or apply for.
+            <strong>{sampleText(locale).barStrong}</strong> {sampleText(locale).barRest}
           </div>
         </div>
       )}
@@ -391,7 +391,7 @@ const markAsSold = async () => {
                   onMouseLeave={e=>(e.currentTarget.style.transform='scale(1)')}
                 />
               )}
-              {isSample(listing) && <SampleBand large/>}
+              {isSample(listing) && <SampleBand large locale={locale}/>}
               {/* Zoom hint */}
               <div style={{position:'absolute',bottom:isSample(listing)?'48px':'12px',right:'12px',background:'rgba(0,0,0,0.5)',color:'white',fontSize:'11px',padding:'4px 10px',borderRadius:'20px',pointerEvents:'none'}}>
                 Click to zoom
@@ -485,10 +485,10 @@ const markAsSold = async () => {
             {isSample(listing) ? (
               <div style={{marginBottom:'10px'}}>
                 <div style={{background:'#FFFBEB',border:'1px solid #FDE68A',borderRadius:'10px',padding:'12px 14px',fontSize:'13px',color:'#92400E',lineHeight:1.5,marginBottom:'10px'}}>
-                  <strong>Demo sample</strong> — there is no seller to contact.
+                  <strong>{sampleText(locale).noSellerStrong}</strong> {sampleText(locale).noSellerRest}
                 </div>
                 <a href={`/${locale}/post`} style={{display:'block',width:'100%',padding:'12px',background:'#111',color:'white',borderRadius:'10px',fontSize:'14px',fontWeight:600,textAlign:'center',textDecoration:'none'}}>
-                  Post your own ad — free
+                  {sampleText(locale).postButton}
                 </a>
               </div>
             ) : (
