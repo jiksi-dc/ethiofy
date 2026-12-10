@@ -349,9 +349,19 @@ export default function Admin() {
   }
 
   return (
-    <div style={shell}>
+    <div style={shell} className="adm-shell">
+      {/* On phones the side menu becomes a bar across the top that scrolls sideways. */}
+      <style>{`@media (max-width: 820px){
+        .adm-shell{flex-direction:column !important}
+        .adm-side{width:100% !important;height:auto !important;top:0;z-index:50;flex-direction:row !important;overflow-x:auto;padding:8px 10px !important;gap:6px !important;align-items:center !important;box-sizing:border-box}
+        .adm-side > div:first-child{display:none !important}
+        .adm-side > button{flex:none !important;white-space:nowrap;width:auto !important}
+        .adm-side > div:last-child{margin-top:0 !important;flex-direction:row !important;flex:none !important;align-items:center !important}
+        .adm-side > div:last-child > div{display:none !important}
+        .adm-main{padding:16px 12px !important}
+      }`}</style>
       {/* Sidebar */}
-      <aside style={{ width: '220px', background: '#0F1115', color: '#fff', padding: '20px 14px', display: 'flex', flexDirection: 'column', gap: '4px', position: 'sticky', top: 0, height: '100vh', flexShrink: 0 }}>
+      <aside className="adm-side" style={{ width: '220px', background: '#0F1115', color: '#fff', padding: '20px 14px', display: 'flex', flexDirection: 'column', gap: '4px', position: 'sticky', top: 0, height: '100vh', flexShrink: 0 }}>
         <div style={{ padding: '4px 10px 18px' }}>
           <div style={{ fontSize: '16px', fontWeight: 900, letterSpacing: '2px' }}>ETHIOFY</div>
           <div style={{ fontSize: '9px', color: '#6B7280', letterSpacing: '1.5px', marginTop: '2px' }}>ADMIN CONSOLE</div>
@@ -372,7 +382,7 @@ export default function Admin() {
       </aside>
 
       {/* Main */}
-      <main style={{ flex: 1, padding: '24px 28px', minWidth: 0, overflowX: 'auto' }}>
+      <main className="adm-main" style={{ flex: 1, padding: '24px 28px', minWidth: 0, overflowX: 'auto' }}>
         <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#111', margin: '0 0 4px' }}>
           {NAV.find(n => n.key === tab)!.label}
         </h1>
