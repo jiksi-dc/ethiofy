@@ -13,8 +13,8 @@ const PER_VISITOR_PER_HOUR = 15
 const WHOLE_SITE_PER_DAY = 1500
 
 const TOO_LONG = `Please keep your question under ${MAX_QUESTION_CHARS} characters.`
-const VISITOR_LIMIT = 'You have reached the question limit for now. Please use Search, and try again in an hour.'
-const SITE_LIMIT = 'The assistant is not available right now. Please use Search to find listings.'
+const VISITOR_LIMIT = 'AI Assistant question limit reached, please use the search option'
+const SITE_LIMIT = VISITOR_LIMIT
 
 type Db = NonNullable<ReturnType<typeof serviceDb>>
 
