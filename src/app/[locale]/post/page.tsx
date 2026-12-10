@@ -4,19 +4,12 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import BrandLogo from '@/components/BrandLogo'
 import BackHomeBar from '@/components/BackHomeBar'
+import { SUBCATEGORIES } from '@/lib/categories'
 
 const CITIES = ['Addis Ababa','Dire Dawa','Hawassa','Bahir Dar','Mekelle','Adama','Gondar','Jimma','Dessie','Jijiga']
 
 const VEHICLE_MAKES = ['Audi','BMW','BYD','Changan','Chery','Chevrolet','Citroën','Daihatsu','Dongfeng','Fiat','Ford','Foton','Geely','Great Wall','Haval','Hino','Honda','Hyundai','Isuzu','JAC','Jeep','Kia','Land Rover','Lexus','Mazda','Mercedes','MG','Mitsubishi','Nissan','Opel','Peugeot','Renault','Scania','Škoda','Subaru','Suzuki','Tata','Tesla','Toyota','Volkswagen','Volvo','Other']
 
-const SUBCATEGORIES: Record<string, string[]> = {
-Discover: ['Tourist Attraction','National Park','Nature & Wildlife','Museum & Heritage','Religious Site','Festival & Cultural Event','Concert & Entertainment','Sports Event','Food & Dining Experience','Market & Shopping','Tour Package','Other Experience'],
-  Properties: ['Residential for Rent','Residential for Sale','Commercial for Rent','Commercial for Sale','Land & Plots'],
-  Vehicles: ['Cars','Trucks & LGVs','Motorcycles','Auto Parts & Accessories','Heavy Vehicles'],
-  Machinery: ['Farm Equipment','Construction Machinery','Generators','Industrial Equipment','Other Machinery'],
-  Classifieds: ['Mobile Phones','Electronics','Furniture & Home','Clothing & Accessories','Sports Equipment','Other'],
-  Jobs: ['Accounting & Finance','Engineering','IT & Technology','Healthcare','Education','Sales & Marketing','Other'],
-}
 
 const AMENITIES = ['24-hour Electricity','Water Tank','Air Conditioning','Balcony','Parking Space','Kitchen Cabinets','Furnished','Elevator','Security/Guard','Backup Generator','Garden','Internet/WiFi']
 const CAR_FEATURES = ['Air Conditioning','Cruise Control','Sunroof','Leather Seats','Navigation/GPS','Backup Camera','Bluetooth','Power Windows','Power Steering','Alloy Wheels','Keyless Entry','Parking Sensors','Heated Seats','ABS Brakes','Airbags']

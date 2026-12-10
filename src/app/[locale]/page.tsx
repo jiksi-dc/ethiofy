@@ -7,6 +7,7 @@ import { isSample, sampleText } from '@/lib/samples'
 import SampleBand from '@/components/SampleBand'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { SUBCATEGORIES, typeMatches } from '@/lib/categories'
 
 // Remembers where the visitor was on the home page (category, filters, scroll position),
 // so pressing Back from a listing returns them to the same place.
@@ -46,14 +47,7 @@ const POPULAR = [
   { key:'jobs',       name:'Jobs',       items:['Accounting & Finance','Engineering','IT & Technology','Healthcare'] },
 ]
 
-const SUBCATS: Record<string,string[]> = {
-Discover: ['Tourist Attraction','National Park','Festival & Cultural Event','Concert & Entertainment','Food & Dining Experience','Museum & Heritage','Tour Package','Sports Event'],
-  Properties: ['Residential for Rent','Residential for Sale','Commercial','Land & Plots'],
-  Vehicles:   ['Used Cars','New Cars','Trucks & LGVs','Motorcycles'],
-  Machinery:  ['Farm Equipment','Construction','Generators','Industrial'],
-  Classifieds:['Mobile Phones','Electronics','Furniture & Home','Clothing','IT & Technology'],
-  Jobs:       ['Accounting & Finance','Engineering','IT & Technology','Healthcare','Education'],
-}
+const SUBCATS: Record<string,string[]> = SUBCATEGORIES
 
 const CITIES = ['Addis Ababa','Hawassa','Bahir Dar','Dire Dawa','Mekelle','Adama','Jimma','Gondar']
 
@@ -127,7 +121,7 @@ const filterSelect:React.CSSProperties = {width:'100%',padding:'8px 10px',border
 const filterInput:React.CSSProperties = {width:'100%',padding:'8px 10px',border:'1.5px solid #E5E7EB',borderRadius:'8px',fontSize:'13px',color:'#111',fontFamily:'inherit',outline:'none'}
 
 const HERO_MAKES = ['Toyota','Suzuki','Hyundai','Kia','Nissan','Mitsubishi','Volkswagen','Ford','Honda','Mercedes-Benz','BMW','Lexus','Tesla','Isuzu','Mahindra','Other']
-const HERO_FIELDS = ['Accounting & Finance','Engineering','IT & Technology','Healthcare','Education','Sales & Marketing','Administration','Hospitality']
+const HERO_FIELDS = SUBCATEGORIES.Jobs // same list as the post form, so every field can be found
 const HERO_PURPOSE = ['For Sale','For Rent']
 const HERO_FUEL = ['Petrol','Diesel','Hybrid','Electric','Plug-in Hybrid']
 const HERO_TRANSMISSION = ['Automatic','Manual']
@@ -293,13 +287,13 @@ const [featuredListings, setFeaturedListings] = useState<any[]>([])
     setFilterField('')
   },[activeCat])
 
-  // On Back (or Forward) to the home page, bring back the saved category, filters and search.
+  // On Back, Forward or Refresh of the home page, bring back the saved category, filters and search.
   useEffect(()=>{
     const w = window as any
     const nav = performance.getEntriesByType('navigation')[0] as any
     const firstMount = !w.__ethiofyHomeSeen
     w.__ethiofyHomeSeen = true
-    const back = cameBackToHome || (firstMount && nav && nav.type === 'back_forward')
+    const back = cameBackToHome || (firstMount && nav && (nav.type === 'back_forward' || nav.type === 'reload'))
     cameBackToHome = false
     if (!back) return
     try {
@@ -421,7 +415,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
   let filtered = listings.filter(l => {
     if (search && !l.title?.toLowerCase().includes(search.toLowerCase())) return false
     if (filterCity && l.city !== filterCity) return false
-    if (filterSubcat && l.subcategory !== filterSubcat) return false
+    if (filterSubcat && !typeMatches(l.subcategory, filterSubcat)) return false
     if (filterMinPrice && priceETB(l) < Number(filterMinPrice)) return false
     if (filterMaxPrice && priceETB(l) > Number(filterMaxPrice)) return false
     if (filterPurpose && !(l.subcategory||'').toLowerCase().includes(filterPurpose.toLowerCase())) return false
