@@ -33,7 +33,7 @@ export default function AboutPage() {
       <div style={{maxWidth:'800px',margin:'0 auto',padding:'48px 20px 80px'}}>
         <div style={{marginBottom:'40px'}}>
           <h1 style={{fontSize:'28px',fontWeight:900,color:'#111',marginBottom:'8px'}}>About Ethiofy</h1>
-          <div style={{fontSize:'14px',color:'#6B7280',lineHeight:1.7}}>Ethiopia's #1 online marketplace \u2014 connecting buyers and sellers directly.</div>
+          <div style={{fontSize:'14px',color:'#6B7280',lineHeight:1.7}}>Ethiopia's #1 online marketplace {'\u2014'} connecting buyers and sellers directly.</div>
         </div>
         <div style={{display:'flex',flexDirection:'column',gap:'0'}}>
           {sections.map((s, i) => (
