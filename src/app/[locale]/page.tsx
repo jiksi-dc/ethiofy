@@ -395,7 +395,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
         </div>
         <div style={{padding:'10px 12px 12px'}}>
           <a href={`/${locale}/listing/${l.id}`} onClick={(e)=>e.stopPropagation()} style={{display:'block',fontSize:'13px',fontWeight:600,color:'#111',marginBottom:'3px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',textDecoration:'none'}}>{l.title}</a>
-          <div style={{fontSize:'11px',color:'#6B7280',marginBottom:'8px'}}>{l.neighbourhood}, {l.city}</div>
+          <div style={{fontSize:'11px',color:'#6B7280',marginBottom:'8px'}}>{[l.neighbourhood,l.city].filter(Boolean).join(', ')}</div>
           {(() => {
             const beds=(l as any).bedrooms, baths=(l as any).bathrooms, area=(l as any).area_sqm
             if(!beds && !baths && !area) return null
@@ -410,7 +410,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           {(() => {
             if(isSample(l)) return (
               <a href={`/${locale}/post`} onClick={(e)=>e.stopPropagation()}
-                style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',width:'100%',background:'#FFFBEB',color:'#92400E',fontSize:'12px',fontWeight:700,padding:'8px',borderRadius:'8px',textDecoration:'none',fontFamily:'inherit',border:'1px solid #FDE68A'}}>
+                style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',width:'100%',background:'#FFFBEB',color:'#92400E',fontSize:'12px',fontWeight:700,padding:'8px',borderRadius:'8px',textDecoration:'none',fontFamily:'inherit',border:'1px solid #FDE68A',boxSizing:'border-box'}}>
                 {sampleText(locale).cardCta}
               </a>
             )
