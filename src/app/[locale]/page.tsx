@@ -920,7 +920,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
       </section>
 
       <div id="results" style={{maxWidth:'1280px',margin:'0 auto',padding:'24px 20px',display:'grid',gridTemplateColumns: activeCat==='All' ? '1fr' : '200px 1fr',gap:'24px',alignItems:'start',scrollMarginTop:'70px'}}>
-        {activeCat !== 'All' && <FilterPanel/>}
+        {activeCat !== 'All' && FilterPanel() /* called directly so the boxes keep focus while typing */}
         <div style={{minWidth:0}}>
           {activeCat==='All' && (
             <div className="browse-box" style={{background:'#fff',borderRadius:'14px',border:'1px solid #F3F4F6',padding:'20px 24px',marginBottom:'24px'}}>
