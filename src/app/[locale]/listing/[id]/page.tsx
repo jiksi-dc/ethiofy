@@ -71,7 +71,7 @@ const [similar, setSimilar] = useState<Partial<Listing>[]>([])
         setListing(data)
         setLoading(false)
         if (data?.id) {
-          supabase.from('listings').update({ views: (data.views || 0) + 1 }).eq('id', data.id).then(()=>{})
+          fetch('/api/listings', { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id: data.id }) }).catch(()=>{})
         }
         if (data?.category && data?.city) {
 supabase.from('listings').select('id,title,price_label,city,category,subcategory,image_urls').eq('category', data.category).eq('city', data.city).neq('id', id).eq('status','active').limit(4).then(({ data: s }) => setSimilar(s || []))
