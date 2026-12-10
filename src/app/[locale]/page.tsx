@@ -413,7 +413,12 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
   const USD_TO_ETB = 161.8 // approx rate, to compare and order mixed-currency prices
   const priceETB = (l:any) => { const amt = Number(l.price_amount) || Number(String(l.price_label||'').replace(/[^0-9.]/g,'')) || 0; return String(l.price_currency||'').toUpperCase()==='USD' ? amt*USD_TO_ETB : amt }
   let filtered = listings.filter(l => {
-    if (search && !l.title?.toLowerCase().includes(search.toLowerCase())) return false
+    if (search.trim()) {
+      // every word typed must appear somewhere in the ad: title, description, place, category, type, make or model (any order)
+      const x = l as any
+      const text = [l.title, x.description, l.city, l.neighbourhood, l.category, l.subcategory, x.make, x.model].filter(Boolean).join(' ').toLowerCase()
+      if (!search.toLowerCase().split(/\s+/).filter(Boolean).every(w => text.includes(w))) return false
+    }
     if (filterCity && l.city !== filterCity) return false
     if (filterSubcat && !typeMatches(l.subcategory, filterSubcat)) return false
     if (filterMinPrice && priceETB(l) < Number(filterMinPrice)) return false
