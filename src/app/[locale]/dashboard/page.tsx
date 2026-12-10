@@ -128,7 +128,7 @@ export default function Dashboard() {
         </div>
         <div style={{padding:'10px 12px'}}>
           <div style={{fontSize:'13px',fontWeight:600,color:'#111',marginBottom:'2px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{l.title}</div>
-          <div style={{fontSize:'11px',color:'#9CA3AF',marginBottom:'10px'}}>{l.neighbourhood}, {l.city} · {new Date(l.created_at).toLocaleDateString()}</div>
+          <div style={{fontSize:'11px',color:'#9CA3AF',marginBottom:'10px'}}>{[l.neighbourhood,l.city].filter(Boolean).join(', ')} · {new Date(l.created_at).toLocaleDateString()}</div>
           <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
             <button onClick={() => window.location.href = `/${locale}/listing/${l.id}`}
               style={{fontSize:'11px',padding:'5px 10px',borderRadius:'7px',border:'1px solid #E5E7EB',background:'#fff',cursor:'pointer',fontFamily:'inherit',color:'#374151'}}>
