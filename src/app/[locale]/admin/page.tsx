@@ -700,6 +700,7 @@ export default function Admin() {
                             <td style={td}>
                               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                                 {m.user_id && <button onClick={() => goListings({ seller: m.user_id })} style={btn('#F0F2F4', '#111')}>Their listings</button>}
+                                {m.id && <button disabled={busy} onClick={() => act('modlog_delete', { ids: [m.id] }, 'Entry removed')} style={btn('#F0F2F4', '#111')}>Remove</button>}
                                 {m.user_id && !p.isOwner && !p.banned && !m.approved && <button disabled={busy} onClick={() => askBan(p, listings.filter(l => l.user_id === m.user_id && stOf(l) === 'active').length)} style={btn('#FEE4E2', '#B42318')}>Ban</button>}
                               </div>
                             </td>
