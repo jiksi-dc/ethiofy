@@ -62,6 +62,14 @@ export default function PostAd() {
   const router = useRouter()
   const [user, setUser] = useState<any>(null)
   const [step, setStep] = useState(1)
+  // Each step is a stop in the browser's history, so Back returns to the previous step
+  // with everything already typed still in place, instead of leaving the form.
+  const goStep = (n:number) => { setStep(n); window.history.pushState({ postStep:n }, '') }
+  useEffect(()=>{
+    const onPop = (e:PopStateEvent) => setStep((e.state && e.state.postStep) || 1)
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  },[])
   const [cat, setCat] = useState('')
   const [subcat, setSubcat] = useState('')
   const [loading, setLoading] = useState(false)
@@ -234,7 +242,7 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
             </div>
             <div style={{display:'flex',flexDirection:'column',gap:'8px'}}>
               {CATS.map(c => (
-                <button key={c} onClick={()=>{setCat(c);setStep(2)}} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'16px 20px',border:'1px solid #EBEBEB',borderRadius:'12px',background:'#fff',cursor:'pointer',fontSize:'15px',fontWeight:600,color:'#111',fontFamily:'inherit',textAlign:'left'}}>
+                <button key={c} onClick={()=>{setCat(c);goStep(2)}} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'16px 20px',border:'1px solid #EBEBEB',borderRadius:'12px',background:'#fff',cursor:'pointer',fontSize:'15px',fontWeight:600,color:'#111',fontFamily:'inherit',textAlign:'left'}}>
                   <span>{c === 'Discover Ethiopia' ? '🇪🇹 Discover Ethiopia' : c}</span>
                   <span style={{color:'#9CA3AF',fontSize:'18px'}}>›</span>
                 </button>
@@ -246,14 +254,14 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
         {/* STEP 2 — Choose Subcategory */}
         {!postedId && step === 2 && (
           <div style={{background:'#fff',borderRadius:'16px',padding:'32px',border:'1px solid #EBEBEB'}}>
-            <button onClick={()=>setStep(1)} style={{background:'none',border:'none',cursor:'pointer',fontSize:'14px',color:'#6B7280',marginBottom:'20px',fontFamily:'inherit',padding:0}}>← Back</button>
+            <button onClick={()=>window.history.state?.postStep ? window.history.back() : setStep(1)} style={{background:'none',border:'none',cursor:'pointer',fontSize:'14px',color:'#6B7280',marginBottom:'20px',fontFamily:'inherit',padding:0}}>← Back</button>
             <div style={{textAlign:'center',marginBottom:'28px'}}>
               <div style={{fontSize:'22px',fontWeight:900,color:'#111',marginBottom:'6px'}}>Choose a subcategory</div>
               <div style={{fontSize:'13px',color:'#9CA3AF',letterSpacing:'0.5px'}}>{cat} › Select type</div>
             </div>
             <div style={{display:'flex',flexDirection:'column',gap:'8px'}}>
               {(SUBCATEGORIES[cat] || []).map(s => (
-                <button key={s} onClick={()=>{setSubcat(s);setStep(3)}} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'16px 20px',border:'1px solid #EBEBEB',borderRadius:'12px',background:'#fff',cursor:'pointer',fontSize:'14px',fontWeight:600,color:'#111',fontFamily:'inherit',textAlign:'left'}}>
+                <button key={s} onClick={()=>{setSubcat(s);goStep(3)}} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'16px 20px',border:'1px solid #EBEBEB',borderRadius:'12px',background:'#fff',cursor:'pointer',fontSize:'14px',fontWeight:600,color:'#111',fontFamily:'inherit',textAlign:'left'}}>
                   {s}<span style={{color:'#9CA3AF',fontSize:'18px'}}>›</span>
                 </button>
               ))}
@@ -264,7 +272,7 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
         {/* STEP 3 — Fill Form */}
         {!postedId && step === 3 && (
           <div style={{background:'#fff',borderRadius:'16px',padding:'32px',border:'1px solid #EBEBEB'}}>
-            <button onClick={()=>setStep(2)} style={{background:'none',border:'none',cursor:'pointer',fontSize:'14px',color:'#6B7280',marginBottom:'20px',fontFamily:'inherit',padding:0}}>← Back</button>
+            <button onClick={()=>window.history.state?.postStep ? window.history.back() : setStep(2)} style={{background:'none',border:'none',cursor:'pointer',fontSize:'14px',color:'#6B7280',marginBottom:'20px',fontFamily:'inherit',padding:0}}>← Back</button>
             <div style={{marginBottom:'28px'}}>
               <div style={{fontSize:'22px',fontWeight:900,color:'#111',marginBottom:'4px'}}>You're almost there!</div>
               <div style={{fontSize:'13px',color:'#9CA3AF'}}>{cat} › {subcat} · Include as many details and photos as possible</div>
