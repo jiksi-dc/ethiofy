@@ -2,6 +2,7 @@
 import { useParams } from 'next/navigation'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import AuthButton from '@/components/AuthButton'
+import BackHomeBar from '@/components/BackHomeBar'
 
 export default function HelpPage() {
   const params = useParams()
@@ -32,6 +33,7 @@ export default function HelpPage() {
           </div>
         </div>
       </nav>
+      <BackHomeBar maxWidth={800}/>
       <div style={{maxWidth:'800px',margin:'0 auto',padding:'48px 20px 80px'}}>
         <div style={{marginBottom:'40px'}}>
           <h1 style={{fontSize:'28px',fontWeight:900,color:'#111',marginBottom:'8px'}}>Help Center</h1>

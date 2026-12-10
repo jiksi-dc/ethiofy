@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
+import BackHomeBar from '@/components/BackHomeBar'
 
 const TIERS = [
   {
@@ -75,6 +76,7 @@ export default function BoostPage() {
         <span style={{fontSize:'13px',color:'#6B7280',fontWeight:600}}>Boost listing</span>
         <div style={{marginLeft:'auto'}}><AuthButton/></div>
       </nav>
+      <BackHomeBar maxWidth={800}/>
 
       <div style={{maxWidth:'800px',margin:'0 auto',padding:'40px 20px'}}>
 

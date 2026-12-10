@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import BrandLogo from '@/components/BrandLogo'
+import BackHomeBar from '@/components/BackHomeBar'
 
 const CITIES = ['Addis Ababa','Dire Dawa','Hawassa','Bahir Dar','Mekelle','Adama','Gondar','Jimma','Dessie','Jijiga']
 
@@ -210,6 +211,7 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
         <div style={{width:'1px',height:'20px',background:'#E5E7EB'}}></div>
         <span style={{fontSize:'15px',fontWeight:700,color:'#374151'}}>{editId ? 'Edit listing' : 'Post your ad — FREE'}</span>
       </header>
+      <BackHomeBar maxWidth={640}/>
 
       <div style={{maxWidth:'640px',margin:'32px auto',padding:'0 20px'}}>
 

@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import BackHomeBar from '@/components/BackHomeBar'
 
 interface Listing {
   id: string; title: string; price_label: string; city: string; neighbourhood: string
@@ -175,6 +176,7 @@ export default function Dashboard() {
           </div>
         </div>
       </nav>
+      <BackHomeBar maxWidth={1280}/>
 
       <div style={{maxWidth:'1280px',margin:'0 auto',padding:'32px 20px'}}>
         {/* PROFILE HEADER */}

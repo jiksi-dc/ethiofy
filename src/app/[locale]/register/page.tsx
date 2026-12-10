@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
+import BackHomeBar from '@/components/BackHomeBar'
 
 export default function RegisterPage() {
   const [firstName, setFirstName] = useState('')
@@ -30,6 +31,7 @@ export default function RegisterPage() {
 
   if (done) return (
     <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'#f9fafb',padding:'16px'}}>
+      <div style={{position:'absolute',top:0,left:0,right:0}}><BackHomeBar/></div>
       <div style={{background:'white',borderRadius:'16px',padding:'32px',maxWidth:'360px',width:'100%',textAlign:'center'}}>
         <div style={{fontSize:'48px',marginBottom:'16px'}}>📧</div>
         <h2 style={{fontSize:'20px',fontWeight:700,marginBottom:'8px'}}>Check your email</h2>
@@ -40,6 +42,7 @@ export default function RegisterPage() {
 
   return (
     <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'#f9fafb',padding:'16px'}}>
+      <div style={{position:'absolute',top:0,left:0,right:0}}><BackHomeBar/></div>
       <div style={{background:'white',borderRadius:'16px',padding:'32px',maxWidth:'360px',width:'100%',boxShadow:'0 1px 3px rgba(0,0,0,0.1)'}}>
         <div style={{height:'4px',borderRadius:'4px',marginBottom:'24px',background:'linear-gradient(90deg,#22c55e,#facc15,#ef4444)'}}/>
         <h1 style={{fontSize:'24px',fontWeight:700,marginBottom:'4px'}}>Create account</h1>

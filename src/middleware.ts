@@ -30,6 +30,8 @@ export async function middleware(req: NextRequest) {
   await supabase.auth.getUser()
 
   const res = intlMiddleware(req)
+  // Pass a renewed sign-in on to the browser, so the server keeps recognising the visitor.
+  supabaseResponse.cookies.getAll().forEach(c => res.cookies.set(c))
   // A language redirect depends on the visitor's current language choice, so the browser must not
   // remember it. A remembered redirect sent visitors pressing Back to a language they had left.
   if (res.headers.get('location')) res.headers.set('Cache-Control', 'no-store')

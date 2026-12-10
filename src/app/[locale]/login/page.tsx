@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import BackHomeBar from '@/components/BackHomeBar'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -35,6 +36,7 @@ export default function LoginPage() {
 
   return (
     <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'#f9fafb',padding:'16px'}}>
+      <div style={{position:'absolute',top:0,left:0,right:0}}><BackHomeBar/></div>
       <div style={{background:'white',borderRadius:'16px',padding:'32px',maxWidth:'360px',width:'100%',boxShadow:'0 1px 3px rgba(0,0,0,0.1)'}}>
         <div style={{height:'4px',borderRadius:'4px',marginBottom:'24px',background:'linear-gradient(90deg,#22c55e,#facc15,#ef4444)'}}/>
         <h1 style={{fontSize:'24px',fontWeight:700,marginBottom:'4px'}}>Welcome back</h1>

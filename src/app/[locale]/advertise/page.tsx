@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import AuthButton from '@/components/AuthButton'
+import BackHomeBar from '@/components/BackHomeBar'
 
 export default function AdvertisePage() {
   const params = useParams()
@@ -46,6 +47,7 @@ export default function AdvertisePage() {
           </div>
         </div>
       </nav>
+      <BackHomeBar maxWidth={560}/>
       <div style={{maxWidth:'560px',margin:'0 auto',padding:'48px 20px 80px'}}>
         <h1 style={{fontSize:'28px',fontWeight:900,color:'#111',marginBottom:'8px'}}>Advertise with Us</h1>
         <div style={{fontSize:'14px',color:'#6B7280',lineHeight:1.7,marginBottom:'28px'}}>Reach Ethiopia's most active marketplace audience. Tell us about your brand and goals, and our partnerships team will be in touch.</div>

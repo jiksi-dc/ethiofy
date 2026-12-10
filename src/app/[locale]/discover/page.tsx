@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import BackHomeBar from '@/components/BackHomeBar'
 
 const SUBCATS = ['All','Tourist Attraction','National Park','Festival & Cultural Event','Concert & Entertainment','Food & Dining Experience','Museum & Heritage','Tour Package','Sports Event','Other Experience']
 const REGIONS = ['All Regions','Addis Ababa','Amhara','Oromia','Tigray','SNNP','Afar','Somali','Sidama','South Ethiopia']
@@ -62,6 +63,7 @@ export default function DiscoverPage() {
           </div>
         </div>
       </nav>
+      <BackHomeBar maxWidth={1280}/>
 
       <div style={{position:'relative',height:'320px',overflow:'hidden'}}>
         <img src={HERO_IMG} alt="Ethiopia" style={{width:'100%',height:'100%',objectFit:'cover'}}/>

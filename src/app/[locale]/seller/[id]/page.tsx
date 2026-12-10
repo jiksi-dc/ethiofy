@@ -7,6 +7,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BrandLogo from '@/components/BrandLogo'
 import SampleBand from '@/components/SampleBand'
 import { SAMPLE_OWNER_ID, sampleText } from '@/lib/samples'
+import BackHomeBar from '@/components/BackHomeBar'
 
 interface Profile {
   id: string; full_name: string; phone: string; verified: boolean; created_at: string
@@ -109,6 +110,7 @@ export default function SellerProfile() {
           </div>
         </div>
       </nav>
+      <BackHomeBar maxWidth={1280}/>
       {sellerId === SAMPLE_OWNER_ID && (
         <div style={{background:'#FFFBEB',borderBottom:'1px solid #FDE68A'}}>
           <div style={{maxWidth:'1280px',margin:'0 auto',padding:'12px 20px',fontSize:'14px',color:'#92400E',lineHeight:1.5}}>

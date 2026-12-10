@@ -2,6 +2,7 @@
 import { useParams } from 'next/navigation'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import AuthButton from '@/components/AuthButton'
+import BackHomeBar from '@/components/BackHomeBar'
 
 export default function TermsPage() {
   const params = useParams()
@@ -83,6 +84,7 @@ export default function TermsPage() {
           </div>
         </div>
       </nav>
+      <BackHomeBar maxWidth={800}/>
 
       <div style={{maxWidth:'800px',margin:'0 auto',padding:'48px 20px 80px'}}>
         <div style={{marginBottom:'40px'}}>

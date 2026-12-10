@@ -1,7 +1,7 @@
 'use client'
 import { useParams, useRouter } from 'next/navigation'
 
-export default function BackHomeBar() {
+export default function BackHomeBar({ maxWidth = 1280 }: { maxWidth?: number }) {
   const params = useParams()
   const router = useRouter()
   const locale = (params?.locale as string) || 'en'
@@ -16,7 +16,7 @@ export default function BackHomeBar() {
   }
 
   return (
-    <div style={{maxWidth:'1280px',margin:'0 auto',padding:'10px 20px 0',display:'flex',gap:'8px'}}>
+    <div style={{maxWidth:`${maxWidth}px`,margin:'0 auto',padding:'10px 20px 0',display:'flex',gap:'8px'}}>
       <button onClick={goBack}
         style={{display:'inline-flex',alignItems:'center',gap:'6px',padding:'7px 14px',background:'#fff',color:'#374151',border:'1.5px solid #E5E7EB',borderRadius:'8px',fontSize:'13px',fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>
         ← Back
