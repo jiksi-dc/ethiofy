@@ -29,7 +29,11 @@ export async function middleware(req: NextRequest) {
 
   await supabase.auth.getUser()
 
-  return intlMiddleware(req)
+  const res = intlMiddleware(req)
+  // A language redirect depends on the visitor's current language choice, so the browser must not
+  // remember it. A remembered redirect sent visitors pressing Back to a language they had left.
+  if (res.headers.get('location')) res.headers.set('Cache-Control', 'no-store')
+  return res
 }
 
 export const config = {
