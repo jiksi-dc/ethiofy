@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import {NextIntlClientProvider} from 'next-intl'
 import {getMessages} from 'next-intl/server'
 import InstallButton from '@/components/InstallButton'
+import VisitCounter from '@/components/VisitCounter'
 import '../globals.css'
 import '../desktop.css'
 
@@ -38,6 +39,7 @@ return (
 <NextIntlClientProvider messages={messages}>
 {children}
 <InstallButton/>
+<VisitCounter/>
 </NextIntlClientProvider>
 </body>
 </html>

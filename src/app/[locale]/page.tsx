@@ -192,6 +192,7 @@ export default function Home() {
   const [activeCat, setActiveCat] = useState('All')
   const homeRestore = useRef<any>(null)
   const fetchSeq = useRef(0)
+  const resultCount = useRef(0)
   const homeScrollY = useRef(0)
   const [adMuted, setAdMuted] = useState(true)
   const [adPaused, setAdPaused] = useState(false)
@@ -331,6 +332,21 @@ const [featuredListings, setFeaturedListings] = useState<any[]>([])
     return () => { window.removeEventListener('scroll', onScroll); if (timer) clearTimeout(timer) }
   },[])
 
+  // For the owner's Growth page: record what people search for, and whether anything was found.
+  useEffect(()=>{
+    const q = search.trim().toLowerCase().replace(/\s+/g,' ')
+    if (q.length < 3 || loading) return
+    const timer = setTimeout(()=>{
+      try {
+        const sent = JSON.parse(sessionStorage.getItem('ethiofy_searches') || '[]')
+        if (sent.includes(q)) return
+        sent.push(q); sessionStorage.setItem('ethiofy_searches', JSON.stringify(sent.slice(-50)))
+      } catch {}
+      fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ kind:'search', query:q, results: resultCount.current }) }).catch(()=>{})
+    }, 2500)
+    return () => clearTimeout(timer)
+  },[search, loading])
+
   // Once the listings are back on screen, return to the saved scroll position.
   useEffect(()=>{
     const v = homeRestore.current
@@ -439,6 +455,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
     return true
   })
 
+  resultCount.current = filtered.length
   if (filterSort === 'price_asc') filtered = [...filtered].sort((a,b) => priceETB(a) - priceETB(b))
   if (filterSort === 'price_desc') filtered = [...filtered].sort((a,b) => priceETB(b) - priceETB(a))
   // real sellers' ads always come before demo samples (unless sorting by price)

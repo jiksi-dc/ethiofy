@@ -46,6 +46,8 @@ export async function GET() {
     db.from('profiles').select('id, full_name, phone, country, created_at').limit(5000),
     db.from('site_settings').select('gate_user, gate_pwd').eq('id', 1).maybeSingle(),
   ])
+  // Daily totals of visits and searches for the last 90 days (Growth page).
+  const st = await db.from('site_stats').select('day, kind, key, count').gte('day', new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)).limit(20000)
 
   // Accounts (email, sign-in, ban state) live in Supabase Auth.
   const users: any[] = []
@@ -75,6 +77,8 @@ export async function GET() {
     boosts: b.data || [],
     modlog: m.data || [],
     modlog_ready: !m.error,
+    stats: st.data || [],
+    stats_ready: !st.error,
     profiles: p.data || [],
     users,
     gate: g.data || null,

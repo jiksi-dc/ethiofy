@@ -9,7 +9,7 @@ const OWNER_ID = 'f4e58c4a-8753-4967-a60b-fb89b0094807'
 const SEEN_KEY = 'ethiofy_admin_seen_at'
 const POLL_MS = 60000
 
-type Tab = 'overview' | 'listings' | 'sellers' | 'reports' | 'checks' | 'revenue' | 'access'
+type Tab = 'overview' | 'growth' | 'listings' | 'sellers' | 'reports' | 'checks' | 'revenue' | 'access'
 type Person = { id: string; name: string; email: string; phone: string; joined: string | null; lastSeen: string | null; banned: boolean; isOwner: boolean }
 
 const fmt = (n: number) => n.toLocaleString()
@@ -34,6 +34,8 @@ export default function Admin() {
   const [boosts, setBoosts] = useState<any[]>([])
   const [reports, setReports] = useState<any[]>([])
   const [modlog, setModlog] = useState<any[]>([])
+  const [stats, setStats] = useState<any[]>([])
+  const [statsReady, setStatsReady] = useState(true)
   const [modlogReady, setModlogReady] = useState(true)
   const [users, setUsers] = useState<any[]>([])
   const [profiles, setProfiles] = useState<any[]>([])
@@ -98,6 +100,8 @@ export default function Admin() {
       setReports(d.reports || [])
       setBoosts(d.boosts || [])
       setModlog(d.modlog || [])
+      setStats(d.stats || [])
+      setStatsReady(d.stats_ready !== false)
       setModlogReady(d.modlog_ready !== false)
       setUsers(d.users || [])
       setProfiles(d.profiles || [])
@@ -183,6 +187,9 @@ export default function Admin() {
   const totalViews = listings.reduce((s, l) => s + (l.views || 0), 0)
   const byCategory = listings.reduce((m: Record<string, number>, l) => { m[l.category] = (m[l.category] || 0) + 1; return m }, {})
   const revenue = boosts.reduce((s, b) => s + (Number(b.amount) || Number(b.amount_etb) || 0), 0)
+  // Totals per currency, so dollars and birr are never added together.
+  const revenueByCurrency = (rows: any[]) => { const m: Record<string, number> = {}; rows.forEach(b => { const c = (b.currency || 'ETB').toUpperCase(); m[c] = (m[c] || 0) + (Number(b.amount) || Number(b.amount_usd) || Number(b.amount_etb) || 0) }); return m }
+  const revenueText = (rows: any[]) => { const m = revenueByCurrency(rows); const parts = Object.keys(m).sort().map(c => c + ' ' + m[c].toLocaleString()); return parts.length ? parts.join(' + ') : 'ETB 0' }
   const realListings = listings.filter(l => l.user_id !== OWNER_ID)
   const newListings = realListings.filter(l => isNew(l.created_at))
   const openReports = reports.filter(r => (r.status || 'open') === 'open')
@@ -307,6 +314,7 @@ export default function Admin() {
 
   const NAV: { key: Tab; label: string; icon: string; badge?: number }[] = [
     { key: 'overview', label: 'Overview', icon: '▦', badge: attention },
+    { key: 'growth', label: 'Growth', icon: '↗' },
     { key: 'listings', label: 'Listings', icon: '▤', badge: newListings.length },
     { key: 'sellers', label: 'Sellers', icon: '◍' },
     { key: 'reports', label: 'Reports', icon: '⚑', badge: openReports.length },
@@ -424,7 +432,7 @@ export default function Admin() {
               <Stat label="Accounts" value={fmt(Object.keys(people).length)} sub={`${fmt(sellerRows.filter(s => s.count > 0).length)} have posted`} onClick={() => setTab('sellers')} />
               <Stat label="Total views" value={fmt(totalViews)} />
               <Stat label="Featured" value={fmt(featured)} sub={`${fmt(boostedLive)} boost live`} />
-              <Stat label="Boost revenue" value={money(revenue)} sub={boosts.length ? `${boosts.length} payments` : 'No payments yet'} onClick={() => setTab('revenue')} />
+              <Stat label="Boost revenue" value={revenueText(boosts)} sub={boosts.length ? `${boosts.length} payments` : 'No payments yet'} onClick={() => setTab('revenue')} />
             </div>
             <div style={{ ...card, padding: '18px 20px' }}>
               <div style={{ fontSize: '13px', fontWeight: 700, color: '#111', marginBottom: '14px' }}>Listings by category</div>
@@ -719,7 +727,7 @@ export default function Admin() {
         {tab === 'revenue' && (
           <>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginBottom: '22px' }}>
-              <Stat label="Boost revenue" value={money(revenue)} sub={`${boosts.length} payments`} />
+              <Stat label="Boost revenue" value={revenueText(boosts)} sub={`${boosts.length} payments`} />
               <Stat label="Live boosts" value={fmt(boostedLive)} sub="active right now" />
               <Stat label="Featured listings" value={fmt(featured)} />
             </div>
@@ -731,7 +739,17 @@ export default function Admin() {
                   When sellers pay to boost listings, each payment appears here.
                 </div>
               </div>
-            ) : (
+            ) : (<>
+              <div style={{ ...card, overflow: 'hidden', marginBottom: '16px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead><tr><th style={th}>Month</th><th style={th}>Payments</th><th style={th}>Revenue</th></tr></thead>
+                  <tbody>
+                    {Object.entries(boosts.reduce((m: Record<string, any[]>, b) => { const k = String(b.created_at || '').slice(0, 7); (m[k] = m[k] || []).push(b); return m }, {})).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12).map(([month, rows]) => (
+                      <tr key={month}><td style={td}>{month ? new Date(month + '-15').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : '—'}</td><td style={td}>{fmt(rows.length)}</td><td style={{ ...td, fontWeight: 700 }}>{revenueText(rows)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <div style={{ ...card, overflow: 'hidden' }}>
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
@@ -757,11 +775,107 @@ export default function Admin() {
                   </table>
                 </div>
               </div>
-            )}
+            </>)}
           </>
         )}
 
         {/* SITE ACCESS */}
+        {tab === 'growth' && (() => {
+          const DAY = 86400000
+          const monday = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime() }
+          const weeks = Array.from({ length: 12 }, (_, i) => monday(new Date()) - (11 - i) * 7 * DAY)
+          const inWeek = (t: number, w: number) => t >= w && t < w + 7 * DAY
+          const perWeek = (items: any[], at: (x: any) => any) => weeks.map(w => items.filter(x => { const t = new Date(at(x)).getTime(); return inWeek(t, w) }).length)
+          const realListings = listings.filter(l => !who(l.user_id).isOwner)
+          const accounts = users.filter(u => !who(u.id).isOwner)
+          const wkAccounts = perWeek(accounts, u => u.created_at)
+          const wkListings = perWeek(realListings, l => l.created_at)
+          const visitRows = stats.filter(x => x.kind === 'visit')
+          const wkVisits = weeks.map(w => visitRows.filter(x => inWeek(new Date(x.day + 'T12:00:00').getTime(), w)).reduce((a, x) => a + (x.count || 0), 0))
+          const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
+          const change = (a: number[]) => { const now = a[11], prev = a[10]; if (!prev && !now) return 'no change'; if (!prev) return 'up from 0 last week'; const pct = Math.round((now - prev) / prev * 100); return (pct >= 0 ? '+' : '') + pct + '% vs last week' }
+          const label = (w: number) => new Date(w).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+          const Bars = ({ title, data, color }: { title: string; data: number[]; color: string }) => {
+            const max = Math.max(1, ...data)
+            return (
+              <div style={{ ...card, padding: '16px 18px', flex: '1 1 300px', minWidth: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '4px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#111' }}>{title}</div>
+                  <div style={{ fontSize: '11px', color: '#9CA3AF' }}>last 12 weeks</div>
+                </div>
+                <div style={{ fontSize: '24px', fontWeight: 800, color: '#111' }}>{fmt(data[11])} <span style={{ fontSize: '12px', fontWeight: 500, color: '#6B7280' }}>this week · {change(data)}</span></div>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: '5px', height: '90px', marginTop: '12px' }}>
+                  {data.map((v, i) => (
+                    <div key={i} title={`Week of ${label(weeks[i])}: ${fmt(v)}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: '100%' }}>
+                      <div style={{ height: Math.max(2, Math.round(v / max * 84)) + 'px', background: v ? color : '#E5E7EB', borderRadius: '4px 4px 0 0' }} />
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#9CA3AF', marginTop: '5px' }}><span>{label(weeks[0])}</span><span>{label(weeks[11])}</span></div>
+                <div style={{ fontSize: '11px', color: '#9CA3AF', marginTop: '6px' }}>{fmt(sum(data))} in 12 weeks</div>
+              </div>
+            )
+          }
+          // listing quality
+          const live = listings.filter(l => l.status === 'active' && !who(l.user_id).isOwner)
+          const quality: { label: string; rows: any[] }[] = [
+            { label: 'No photo', rows: live.filter(l => !Array.isArray(l.image_urls) || l.image_urls.length === 0) },
+            { label: 'No price', rows: live.filter(l => !Number(l.price_amount)) },
+            { label: 'Very short description (under 40 characters)', rows: live.filter(l => String(l.description || '').trim().length < 40) },
+            { label: 'No contact phone', rows: live.filter(l => !String(l.contact_phone || '').trim()) },
+            { label: 'Older than 60 days and still live', rows: live.filter(l => Date.now() - new Date(l.created_at).getTime() > 60 * DAY) },
+          ]
+          // demand
+          const agg = (kind: string) => { const m: Record<string, number> = {}; stats.filter(x => x.kind === kind).forEach(x => { m[x.key] = (m[x.key] || 0) + (x.count || 0) }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 15) }
+          const topSearch = agg('search'), noResult = agg('search_none')
+          const List = ({ title, note, rows, empty }: { title: string; note: string; rows: [string, number][]; empty: string }) => (
+            <div style={{ ...card, padding: '16px 18px', flex: '1 1 300px', minWidth: 0 }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: '#111' }}>{title}</div>
+              <div style={{ fontSize: '11px', color: '#9CA3AF', marginBottom: '10px' }}>{note}</div>
+              {rows.length === 0 ? <div style={{ fontSize: '13px', color: '#9CA3AF', padding: '14px 0' }}>{empty}</div> : rows.map(([k, n]) => (
+                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '13px', padding: '6px 0', borderBottom: '1px solid #F5F5F5' }}>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k}</span><span style={{ fontWeight: 700, color: '#111' }}>{fmt(n)}</span>
+                </div>
+              ))}
+            </div>
+          )
+          return (
+            <>
+              <div style={{ fontSize: '12px', color: '#6B7280', marginBottom: '14px' }}>Your demo samples and your own account are left out of every number on this page.</div>
+              {!statsReady && <div style={{ ...card, padding: '12px 16px', marginBottom: '14px', fontSize: '13px', color: '#B54708', background: '#FFFAEB' }}>Visit and search counting is not set up yet in the database.</div>}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginBottom: '22px' }}>
+                <Bars title="Visits" data={wkVisits} color="#2563EB" />
+                <Bars title="New accounts" data={wkAccounts} color="#16A34A" />
+                <Bars title="New listings" data={wkListings} color="#D97706" />
+              </div>
+              <div style={{ fontSize: '11px', color: '#9CA3AF', margin: '-12px 0 22px' }}>A visit is one browser session. Counting started on 10 December 2026; earlier weeks show no visits.</div>
+
+              <div style={{ fontSize: '14px', fontWeight: 800, color: '#111', marginBottom: '10px' }}>Listing quality <span style={{ fontSize: '12px', fontWeight: 500, color: '#6B7280' }}>· {fmt(live.length)} live listings from sellers</span></div>
+              <div style={{ ...card, marginBottom: '22px', overflow: 'hidden' }}>
+                {quality.map(qr => (
+                  <div key={qr.label} style={{ padding: '12px 16px', borderBottom: '1px solid #F5F5F5' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
+                      <span>{qr.label}</span><span style={{ fontWeight: 800, color: qr.rows.length ? '#B54708' : '#16A34A' }}>{fmt(qr.rows.length)}</span>
+                    </div>
+                    {qr.rows.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
+                        {qr.rows.slice(0, 12).map(l => <span key={l.id} onClick={() => setDetail(l)} style={{ ...pill('#F3F4F6', '#111'), cursor: 'pointer', maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.title}</span>)}
+                        {qr.rows.length > 12 && <span style={{ fontSize: '12px', color: '#9CA3AF' }}>and {fmt(qr.rows.length - 12)} more</span>}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ fontSize: '14px', fontWeight: 800, color: '#111', marginBottom: '10px' }}>What buyers search for <span style={{ fontSize: '12px', fontWeight: 500, color: '#6B7280' }}>· last 90 days</span></div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginBottom: '22px' }}>
+                <List title="Most searched" note="How many times each was searched" rows={topSearch} empty="No searches recorded yet." />
+                <List title="Searched but nothing found" note="Demand you have no listings for yet" rows={noResult} empty="No empty searches recorded yet." />
+              </div>
+            </>
+          )
+        })()}
+
         {tab === 'access' && (
           <>
             <div style={note}>
