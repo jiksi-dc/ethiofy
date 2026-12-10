@@ -8,6 +8,7 @@ import SampleBand from '@/components/SampleBand'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { SUBCATEGORIES, typeMatches } from '@/lib/categories'
+import { uiText } from '@/lib/ui-text'
 
 // Remembers where the visitor was on the home page (category, filters, scroll position),
 // so pressing Back from a listing returns them to the same place.
@@ -93,9 +94,9 @@ const BoostCTA = ({locale}: {locale:string}) => (
   <a href={`/${locale}/boost`} style={{textDecoration:'none',display:'block',marginBottom:'10px'}}>
     <div style={{background:'#fff',borderRadius:'14px',border:'1.5px dashed #E5E7EB',padding:'16px',textAlign:'center'}}>
       <div style={{fontSize:'18px',marginBottom:'6px'}}>⭐</div>
-      <div style={{fontSize:'12px',fontWeight:700,color:'#111',marginBottom:'4px'}}>Boost your listing</div>
-      <div style={{fontSize:'11px',color:'#6B7280',lineHeight:1.5,marginBottom:'10px'}}>Get 10× more views. Featured from $2/week.</div>
-      <div style={{background:'#111',color:'white',fontSize:'11px',fontWeight:700,padding:'7px 14px',borderRadius:'8px',display:'inline-block'}}>Learn more →</div>
+      <div style={{fontSize:'12px',fontWeight:700,color:'#111',marginBottom:'4px'}}>{uiText(locale,'Boost your listing')}</div>
+      <div style={{fontSize:'11px',color:'#6B7280',lineHeight:1.5,marginBottom:'10px'}}>{uiText(locale,'Get 10× more views. Featured from $2/week.')}</div>
+      <div style={{background:'#111',color:'white',fontSize:'11px',fontWeight:700,padding:'7px 14px',borderRadius:'8px',display:'inline-block'}}>{uiText(locale,'Learn more →')}</div>
     </div>
   </a>
 )
@@ -187,6 +188,7 @@ function EthiofyBrandLogo() {
 export default function Home() {
   const t = useTranslations()
   const locale = useLocale()
+  const tx = (english:string, vars?:Record<string,string|number>) => uiText(locale, english, vars)
   const [activeCat, setActiveCat] = useState('All')
   const homeRestore = useRef<any>(null)
   const fetchSeq = useRef(0)
@@ -459,7 +461,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
             {saved.has(l.id)?'♥':'♡'}
           </button>
           <div style={{position:'absolute',top:'8px',left:'8px',background:'#2563EB',color:'white',fontSize:'10px',fontWeight:600,padding:'2px 7px',borderRadius:'5px'}}>
-            {l.subcategory||l.category}
+            {tx(l.subcategory||l.category)}
           </div>
           {l.verified && (
             <div style={{position:'absolute',bottom:'8px',right:'8px',background:'#059669',color:'white',fontSize:'9px',fontWeight:700,padding:'2px 7px',borderRadius:'5px',display:'flex',alignItems:'center',gap:'3px'}}>
@@ -498,7 +500,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
             return (
               <a href={`tel:${phone}`} onClick={(e)=>e.stopPropagation()}
                 style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',width:'100%',background:'#fff',color:'#111',fontSize:'12px',fontWeight:700,padding:'8px',borderRadius:'8px',textDecoration:'none',fontFamily:'inherit',border:'1px solid #E5E7EB'}}>
-                📞 Call
+                📞 {tx('Call')}
               </a>
             )
           })()}
@@ -510,99 +512,99 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
   const FilterPanel = () => (
     <div style={{position:'sticky',top:'120px',alignSelf:'start',background:'#fff',borderRadius:'14px',border:'1px solid #F3F4F6',padding:'18px',display:'flex',flexDirection:'column',gap:'18px',minWidth:'200px'}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-        <span style={{fontSize:'13px',fontWeight:700,color:'#111'}}>Filters</span>
+        <span style={{fontSize:'13px',fontWeight:700,color:'#111'}}>{tx('Filters')}</span>
         {hasActiveFilters && (
-          <button onClick={clearFilters} style={{fontSize:'11px',color:'#2563EB',background:'none',border:'none',cursor:'pointer',fontFamily:'inherit',fontWeight:600}}>Clear all</button>
+          <button onClick={clearFilters} style={{fontSize:'11px',color:'#2563EB',background:'none',border:'none',cursor:'pointer',fontFamily:'inherit',fontWeight:600}}>{tx('Clear all')}</button>
         )}
       </div>
       <div>
-        <label style={filterLabel}>Sort by</label>
+        <label style={filterLabel}>{tx('Sort by')}</label>
         <select value={filterSort} onChange={e=>setFilterSort(e.target.value)} style={filterSelect}>
-          <option value="newest">Newest first</option>
-          <option value="price_asc">Price: Low to High</option>
-          <option value="price_desc">Price: High to Low</option>
+          <option value="newest">{tx('Newest first')}</option>
+          <option value="price_asc">{tx('Price: Low to High')}</option>
+          <option value="price_desc">{tx('Price: High to Low')}</option>
         </select>
       </div>
       <div>
-        <label style={filterLabel}>City</label>
+        <label style={filterLabel}>{tx('City')}</label>
         <select value={filterCity} onChange={e=>setFilterCity(e.target.value)} style={filterSelect}>
-          <option value="">All cities</option>
-          {CITIES.map(c=><option key={c} value={c}>{c}</option>)}
+          <option value="">{tx('All cities')}</option>
+          {CITIES.map(c=><option key={c} value={c}>{tx(c)}</option>)}
         </select>
       </div>
       {SUBCATS[activeCat] && (
         <div>
-          <label style={filterLabel}>Type</label>
+          <label style={filterLabel}>{tx('Type')}</label>
           <select value={filterSubcat} onChange={e=>setFilterSubcat(e.target.value)} style={filterSelect}>
-            <option value="">All types</option>
-            {SUBCATS[activeCat].map(s=><option key={s} value={s}>{s}</option>)}
+            <option value="">{tx('All types')}</option>
+            {SUBCATS[activeCat].map(s=><option key={s} value={s}>{tx(s)}</option>)}
           </select>
         </div>
       )}
       {activeCat==='Properties' && (<>
-        <div><label style={filterLabel}>Purpose</label>
+        <div><label style={filterLabel}>{tx('Purpose')}</label>
           <select value={filterPurpose} onChange={e=>setFilterPurpose(e.target.value)} style={filterSelect}>
-            <option value="">Any</option>{HERO_PURPOSE.map(o=><option key={o} value={o}>{o}</option>)}
+            <option value="">{tx('Any')}</option>{HERO_PURPOSE.map(o=><option key={o} value={o}>{tx(o)}</option>)}
           </select></div>
-        <div><label style={filterLabel}>Furnishing</label>
+        <div><label style={filterLabel}>{tx('Furnishing')}</label>
           <select value={filterFurnished} onChange={e=>setFilterFurnished(e.target.value)} style={filterSelect}>
-            <option value="">Any</option><option value="Furnished">Furnished</option><option value="Unfurnished">Unfurnished</option>
+            <option value="">{tx('Any')}</option><option value="Furnished">{tx('Furnished')}</option><option value="Unfurnished">{tx('Unfurnished')}</option>
           </select></div>
-        <div><label style={filterLabel}>Bedrooms</label>
+        <div><label style={filterLabel}>{tx('Bedrooms')}</label>
           <select value={filterBeds} onChange={e=>setFilterBeds(e.target.value)} style={filterSelect}>
-            <option value="">Any</option>{['1','2','3','4','5'].map(o=><option key={o} value={o}>{o}+</option>)}
+            <option value="">{tx('Any')}</option>{['1','2','3','4','5'].map(o=><option key={o} value={o}>{o}+</option>)}
           </select></div>
-        <div><label style={filterLabel}>Bathrooms</label>
+        <div><label style={filterLabel}>{tx('Bathrooms')}</label>
           <select value={filterBaths} onChange={e=>setFilterBaths(e.target.value)} style={filterSelect}>
-            <option value="">Any</option>{['1','2','3','4'].map(o=><option key={o} value={o}>{o}+</option>)}
+            <option value="">{tx('Any')}</option>{['1','2','3','4'].map(o=><option key={o} value={o}>{o}+</option>)}
           </select></div>
       </>)}
       {activeCat==='Vehicles' && (<>
-        <div><label style={filterLabel}>Make</label>
+        <div><label style={filterLabel}>{tx('Make')}</label>
           <select value={filterMake} onChange={e=>setFilterMake(e.target.value)} style={filterSelect}>
-            <option value="">All makes</option>{HERO_MAKES.map(o=><option key={o} value={o}>{o}</option>)}
+            <option value="">{tx('All makes')}</option>{HERO_MAKES.map(o=><option key={o} value={o}>{tx(o)}</option>)}
           </select></div>
-        <div><label style={filterLabel}>Fuel</label>
+        <div><label style={filterLabel}>{tx('Fuel')}</label>
           <select value={filterFuel} onChange={e=>setFilterFuel(e.target.value)} style={filterSelect}>
-            <option value="">Any</option>{HERO_FUEL.map(o=><option key={o} value={o}>{o}</option>)}
+            <option value="">{tx('Any')}</option>{HERO_FUEL.map(o=><option key={o} value={o}>{tx(o)}</option>)}
           </select></div>
-        <div><label style={filterLabel}>Transmission</label>
+        <div><label style={filterLabel}>{tx('Transmission')}</label>
           <select value={filterTransmission} onChange={e=>setFilterTransmission(e.target.value)} style={filterSelect}>
-            <option value="">Any</option>{HERO_TRANSMISSION.map(o=><option key={o} value={o}>{o}</option>)}
+            <option value="">{tx('Any')}</option>{HERO_TRANSMISSION.map(o=><option key={o} value={o}>{tx(o)}</option>)}
           </select></div>
-        <div><label style={filterLabel}>Min year</label>
+        <div><label style={filterLabel}>{tx('Min year')}</label>
           <select value={filterMinYear} onChange={e=>setFilterMinYear(e.target.value)} style={filterSelect}>
-            <option value="">Any</option>{HERO_YEARS.map(o=><option key={o} value={o}>{o}</option>)}
+            <option value="">{tx('Any')}</option>{HERO_YEARS.map(o=><option key={o} value={o}>{tx(o)}</option>)}
           </select></div>
       </>)}
       {(activeCat==='Machinery' || activeCat==='Classifieds') && (
-        <div><label style={filterLabel}>Condition</label>
+        <div><label style={filterLabel}>{tx('Condition')}</label>
           <select value={filterCondition} onChange={e=>setFilterCondition(e.target.value)} style={filterSelect}>
-            <option value="">Any</option>{HERO_CONDITION.map(o=><option key={o} value={o}>{o}</option>)}
+            <option value="">{tx('Any')}</option>{HERO_CONDITION.map(o=><option key={o} value={o}>{tx(o)}</option>)}
           </select></div>
       )}
       {activeCat==='Machinery' && (
-        <div><label style={filterLabel}>Min year</label>
+        <div><label style={filterLabel}>{tx('Min year')}</label>
           <select value={filterMinYear} onChange={e=>setFilterMinYear(e.target.value)} style={filterSelect}>
-            <option value="">Any</option>{HERO_YEARS.map(o=><option key={o} value={o}>{o}</option>)}
+            <option value="">{tx('Any')}</option>{HERO_YEARS.map(o=><option key={o} value={o}>{tx(o)}</option>)}
           </select></div>
       )}
       {activeCat==='Jobs' && (<>
-        <div><label style={filterLabel}>Field</label>
+        <div><label style={filterLabel}>{tx('Field')}</label>
           <select value={filterField} onChange={e=>setFilterField(e.target.value)} style={filterSelect}>
-            <option value="">All fields</option>{HERO_FIELDS.map(o=><option key={o} value={o}>{o}</option>)}
+            <option value="">{tx('All fields')}</option>{HERO_FIELDS.map(o=><option key={o} value={o}>{tx(o)}</option>)}
           </select></div>
-        <div><label style={filterLabel}>Employment</label>
+        <div><label style={filterLabel}>{tx('Employment')}</label>
           <select value={filterEmployment} onChange={e=>setFilterEmployment(e.target.value)} style={filterSelect}>
-            <option value="">Any</option>{HERO_EMPLOYMENT.map(o=><option key={o} value={o}>{o}</option>)}
+            <option value="">{tx('Any')}</option>{HERO_EMPLOYMENT.map(o=><option key={o} value={o}>{tx(o)}</option>)}
           </select></div>
       </>)}
       <div>
-        <label style={filterLabel}>Price (ETB)</label>
+        <label style={filterLabel}>{tx('Price (ETB)')}</label>
         <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
-          <input type="text" inputMode="numeric" placeholder="Min" value={filterMinPrice} onChange={e=>setFilterMinPrice(e.target.value.replace(/[^0-9]/g,''))} style={{...filterInput,width:'50%'}} />
+          <input type="text" inputMode="numeric" placeholder={tx('Min')} value={filterMinPrice} onChange={e=>setFilterMinPrice(e.target.value.replace(/[^0-9]/g,''))} style={{...filterInput,width:'50%'}} />
           <span style={{color:'#9CA3AF',fontSize:'12px'}}>—</span>
-          <input type="text" inputMode="numeric" placeholder="Max" value={filterMaxPrice} onChange={e=>setFilterMaxPrice(e.target.value.replace(/[^0-9]/g,''))} style={{...filterInput,width:'50%'}} />
+          <input type="text" inputMode="numeric" placeholder={tx('Max')} value={filterMaxPrice} onChange={e=>setFilterMaxPrice(e.target.value.replace(/[^0-9]/g,''))} style={{...filterInput,width:'50%'}} />
         </div>
       </div>
       {hasActiveFilters && (
@@ -719,9 +721,9 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
             <EthiofyBrandLogo />
             <span className="nav-sub">ETHIOPIA&apos;S No. 1 MARKETPLACE</span>
           </a>
-          <div className="nav-taglines" style={{display:'none'}}><div style={{fontSize:'16px',fontWeight:800,color:'#111',textAlign:'center'}}>Ethiopia&apos;s No. 1 Marketplace</div><div style={{fontSize:'13px',color:'#4B5563',textAlign:'center',marginTop:'2px'}}>Buy. Sell. Rent/Lease. Hire/Work. Discover Ethiopia.</div></div>
+          <div className="nav-taglines" style={{display:'none'}}><div style={{fontSize:'16px',fontWeight:800,color:'#111',textAlign:'center'}}>{tx('Ethiopia\'s No. 1 Marketplace')}</div><div style={{fontSize:'13px',color:'#4B5563',textAlign:'center',marginTop:'2px'}}>{tx('Buy. Sell. Rent/Lease. Hire/Work. Discover Ethiopia.')}</div></div>
           <button className="nav-ai-pill" onClick={() => { if (search.trim()) askAI(search); else setAiOpen(o => !o) }} style={{ display:'inline-flex', alignItems:'center', gap:'6px', height:'38px', padding:'0 12px', borderRadius:'8px', background:'#fff', border:'1px solid #E5E7EB', color:'#111', fontSize:'12px', fontWeight:600, cursor:'pointer', whiteSpace:'nowrap', fontFamily:'inherit', flexShrink:0 }}>
-            <span style={{ fontSize:'15px', lineHeight:0 }}>✦</span> AI Assistant
+            <span style={{ fontSize:'15px', lineHeight:0 }}>✦</span> {tx('AI Assistant')}
           </button>
           <div className="nav-search" style={{flex:1,maxWidth:'640px',position:'relative'}}>
             <input value={search} onChange={e=>setSearch(e.target.value)}
@@ -736,7 +738,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                   <span onClick={() => setAiOpen(false)} style={{ cursor:'pointer', color:'#999', fontSize:'18px', lineHeight:1 }}>×</span>
                 </div>
                 <div style={{ overflowY:'auto', padding:'14px', display:'flex', flexDirection:'column', gap:'10px', minHeight:'90px', maxHeight:'360px' }}>
-                  {aiMessages.length === 0 && (<div style={{ textAlign:'center', color:'#9CA3AF', fontSize:'13px', padding:'20px 0' }}>Type in the search box, then tap AI Assistant…</div>)}
+                  {aiMessages.length === 0 && (<div style={{ textAlign:'center', color:'#9CA3AF', fontSize:'13px', padding:'20px 0' }}>{tx('Type in the search box, then tap AI Assistant…')}</div>)}
                   {aiMessages.map((m, i) => (
                     <div key={i} style={{ display:'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
                       {m.role === 'user'
@@ -747,7 +749,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                   {aiLoading && (<div style={{ display:'flex', justifyContent:'flex-start' }}><div style={{ padding:'10px 14px', borderRadius:'16px 16px 16px 4px', background:'#F0F2F5', color:'#999', fontSize:'13px' }}>typing…</div></div>)}
                 </div>
                 <div style={{ display:'flex', gap:'8px', padding:'12px 14px', borderTop:'1px solid #eee', background:'#F7F7FB' }}>
-                  <input value={aiInput} onChange={e => setAiInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { askAI(aiInput); setAiInput('') } }} placeholder="Ask a follow-up…" style={{ flex:1, height:'38px', border:'1.5px solid #e5e7eb', borderRadius:'20px', padding:'0 14px', fontSize:'13px', outline:'none', fontFamily:'inherit' }} />
+                  <input value={aiInput} onChange={e => setAiInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { askAI(aiInput); setAiInput('') } }} placeholder={tx('Ask a follow-up…')} style={{ flex:1, height:'38px', border:'1.5px solid #e5e7eb', borderRadius:'20px', padding:'0 14px', fontSize:'13px', outline:'none', fontFamily:'inherit' }} />
                   <button onClick={() => { askAI(aiInput); setAiInput('') }} disabled={aiLoading} style={{ width:'38px', height:'38px', borderRadius:'50%', background:'#4F46E5', border:'none', color:'#fff', cursor:'pointer', fontSize:'16px', flexShrink:0 }}>↑</button>
                 </div>
               </div>
@@ -767,9 +769,9 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
         <div style={{position:'absolute',inset:0,background:'none'}}/>
         <div className="hero-inner" style={{position:'relative',maxWidth:'1180px',margin:'0 auto',width:'100%',padding:'56px 20px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:'48px'}}>
         <div style={{maxWidth:'480px',flex:'0 0 auto',display:'flex',flexDirection:'column',alignItems:'flex-start'}}>
-          <div className="cats-wrap" style={{display:'none'}}><div className="nav-cats">{TABS.filter(tab=>tab.name!=='All').map(tab=>{const on=activeCat===tab.name;return (<button key={tab.key} onClick={()=>setActiveCat(on?'All':tab.name)} style={{fontSize:'14px',fontWeight:700,color:on?'#fff':'#6B7280',background:on?'#17532A':'transparent',padding:'7px 11px',border:'none',borderRadius:'999px',whiteSpace:'nowrap',flexShrink:0,fontFamily:'inherit',cursor:'pointer'}}>{(tab as any).label || tab.name}</button>)})}</div></div><div className="nav-mobilebtns" style={{display:'none'}}><AuthButton/><button onClick={()=>{setMobileFilters(o=>!o); if(aiOpen)setAiOpen(false)}} style={{flex:1,height:'44px',borderRadius:'10px',border:'1px solid #E5E7EB',background:'#fff',color:'#111',fontSize:'12px',fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>Search</button><button onClick={()=>{setAiOpen(o=>!o); if(mobileFilters)setMobileFilters(false)}} style={{flex:1,height:'44px',borderRadius:'10px',border:'1px solid #E5E7EB',background:'#fff',color:'#111',fontSize:'12px',fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>AI Assistant</button><a href={`/${locale}/post`} style={{flex:1,height:'44px',display:'flex',alignItems:'center',justifyContent:'center',border:'1px solid #E5E7EB',background:'#fff',color:'#111',borderRadius:'10px',fontSize:'12px',fontWeight:700,textDecoration:'none'}}>+ Post Ad</a></div><div className="hero-title" style={{textAlign:'left',marginBottom:'22px'}}>
-            <h1 style={{fontSize:'35px',fontWeight:900,color:'#000',letterSpacing:'-0.5px',margin:0,lineHeight:1.1,whiteSpace:'nowrap'}}>Ethiopia&apos;s No. 1 Marketplace</h1>
-            <p style={{fontSize:'20px',color:'#000',marginTop:'8px'}}>Buy. Sell. Rent/Lease. Hire/Work. Discover Ethiopia.</p>
+          <div className="cats-wrap" style={{display:'none'}}><div className="nav-cats">{TABS.filter(tab=>tab.name!=='All').map(tab=>{const on=activeCat===tab.name;return (<button key={tab.key} onClick={()=>setActiveCat(on?'All':tab.name)} style={{fontSize:'14px',fontWeight:700,color:on?'#fff':'#6B7280',background:on?'#17532A':'transparent',padding:'7px 11px',border:'none',borderRadius:'999px',whiteSpace:'nowrap',flexShrink:0,fontFamily:'inherit',cursor:'pointer'}}>{(tab as any).label || tab.name}</button>)})}</div></div><div className="nav-mobilebtns" style={{display:'none'}}><AuthButton/><button onClick={()=>{setMobileFilters(o=>!o); if(aiOpen)setAiOpen(false)}} style={{flex:1,height:'44px',borderRadius:'10px',border:'1px solid #E5E7EB',background:'#fff',color:'#111',fontSize:'12px',fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>{tx('Search')}</button><button onClick={()=>{setAiOpen(o=>!o); if(mobileFilters)setMobileFilters(false)}} style={{flex:1,height:'44px',borderRadius:'10px',border:'1px solid #E5E7EB',background:'#fff',color:'#111',fontSize:'12px',fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>{tx('AI Assistant')}</button><a href={`/${locale}/post`} style={{flex:1,height:'44px',display:'flex',alignItems:'center',justifyContent:'center',border:'1px solid #E5E7EB',background:'#fff',color:'#111',borderRadius:'10px',fontSize:'12px',fontWeight:700,textDecoration:'none'}}>+ Post Ad</a></div><div className="hero-title" style={{textAlign:'left',marginBottom:'22px'}}>
+            <h1 style={{fontSize:'35px',fontWeight:900,color:'#000',letterSpacing:'-0.5px',margin:0,lineHeight:1.1,whiteSpace:'nowrap'}}>{tx('Ethiopia\'s No. 1 Marketplace')}</h1>
+            <p style={{fontSize:'20px',color:'#000',marginTop:'8px'}}>{tx('Buy. Sell. Rent/Lease. Hire/Work. Discover Ethiopia.')}</p>
           </div>
           <div className="hero-tabs" style={{display:'flex',gap:'3px',background:'transparent',padding:'4px',borderRadius:'12px',marginBottom:'14px',flexWrap:'nowrap',justifyContent:'flex-start',maxWidth:'100%',overflowX:'auto',WebkitOverflowScrolling:'touch',scrollbarWidth:'thin',msOverflowStyle:'none'}}>
             {TABS.map(tab=>{
@@ -783,133 +785,133 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
               )
             })}
           </div>
-          <div className="hero-mobilebtns" style={{display:'none',gap:'10px',marginBottom:'12px'}}> <button onClick={()=>{setAiOpen(o=>!o); if(mobileFilters)setMobileFilters(false)}} style={{flex:1,height:'46px',borderRadius:'12px',border:'1.5px solid #2563EB',background:aiOpen?'#2563EB':'#fff',color:aiOpen?'#fff':'#2563EB',fontSize:'14px',fontWeight:700,cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px'}}>✦ AI Assistant</button> <button onClick={()=>{setMobileFilters(o=>!o); if(aiOpen)setAiOpen(false)}} style={{flex:1,height:'46px',borderRadius:'12px',border:'1.5px solid #2563EB',background:mobileFilters?'#2563EB':'#fff',color:mobileFilters?'#fff':'#2563EB',fontSize:'14px',fontWeight:700,cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px'}}>⌕ Search</button> </div> {aiOpen && ( <div className="hero-mobile-ai" style={{display:'none',flexDirection:'column',background:'#fff',borderRadius:'16px',padding:'14px',marginBottom:'12px',boxShadow:'0 12px 40px rgba(0,0,0,0.2)'}}> <div style={{display:'flex',flexDirection:'column',gap:'10px',maxHeight:'260px',overflowY:'auto',marginBottom:'10px'}}> {aiMessages.length === 0 && (<div style={{textAlign:'center',color:'#9CA3AF',fontSize:'13px',padding:'16px 0'}}>Ask me anything about Ethiofy…</div>)} {aiMessages.map((m,i)=>( <div key={i} style={{display:'flex',justifyContent:m.role==='user'?'flex-end':'flex-start'}}> <div style={{maxWidth:'80%',padding:'10px 14px',borderRadius:m.role==='user'?'16px 16px 4px 16px':'16px 16px 16px 4px',background:m.role==='user'?'#2563EB':'#F0F2F5',color:m.role==='user'?'#fff':'#111',fontSize:'13px'}}>{m.content}</div> </div> ))} {aiLoading && (<div style={{display:'flex',justifyContent:'flex-start'}}><div style={{padding:'10px 14px',borderRadius:'16px 16px 16px 4px',background:'#F0F2F5',color:'#999',fontSize:'13px'}}>typing…</div></div>)} </div> <div style={{display:'flex',gap:'8px'}}> <input value={aiInput} onChange={e=>setAiInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){askAI(aiInput);setAiInput('')}}} placeholder="Ask a question…" style={{flex:1,height:'42px',border:'1.5px solid #e5e7eb',borderRadius:'21px',padding:'0 16px',fontSize:'14px',outline:'none',fontFamily:'inherit'}}/> <button onClick={()=>{askAI(aiInput);setAiInput('')}} disabled={aiLoading} style={{width:'42px',height:'42px',borderRadius:'50%',background:'#4F46E5',border:'none',color:'#fff',cursor:'pointer',fontSize:'16px',flexShrink:0}}>↑</button> </div> </div> )} <div className={`hero-panel ${mobileFilters?'mob-open':''}`} style={{width:'560px',maxWidth:'100%',background:'#fff',borderRadius:'16px',padding:'16px',boxShadow:'0 12px 40px rgba(0,0,0,0.25)'}}>
+          <div className="hero-mobilebtns" style={{display:'none',gap:'10px',marginBottom:'12px'}}> <button onClick={()=>{setAiOpen(o=>!o); if(mobileFilters)setMobileFilters(false)}} style={{flex:1,height:'46px',borderRadius:'12px',border:'1.5px solid #2563EB',background:aiOpen?'#2563EB':'#fff',color:aiOpen?'#fff':'#2563EB',fontSize:'14px',fontWeight:700,cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px'}}>✦ AI Assistant</button> <button onClick={()=>{setMobileFilters(o=>!o); if(aiOpen)setAiOpen(false)}} style={{flex:1,height:'46px',borderRadius:'12px',border:'1.5px solid #2563EB',background:mobileFilters?'#2563EB':'#fff',color:mobileFilters?'#fff':'#2563EB',fontSize:'14px',fontWeight:700,cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px'}}>⌕ Search</button> </div> {aiOpen && ( <div className="hero-mobile-ai" style={{display:'none',flexDirection:'column',background:'#fff',borderRadius:'16px',padding:'14px',marginBottom:'12px',boxShadow:'0 12px 40px rgba(0,0,0,0.2)'}}> <div style={{display:'flex',flexDirection:'column',gap:'10px',maxHeight:'260px',overflowY:'auto',marginBottom:'10px'}}> {aiMessages.length === 0 && (<div style={{textAlign:'center',color:'#9CA3AF',fontSize:'13px',padding:'16px 0'}}>{tx('Ask me anything about Ethiofy…')}</div>)} {aiMessages.map((m,i)=>( <div key={i} style={{display:'flex',justifyContent:m.role==='user'?'flex-end':'flex-start'}}> <div style={{maxWidth:'80%',padding:'10px 14px',borderRadius:m.role==='user'?'16px 16px 4px 16px':'16px 16px 16px 4px',background:m.role==='user'?'#2563EB':'#F0F2F5',color:m.role==='user'?'#fff':'#111',fontSize:'13px'}}>{m.content}</div> </div> ))} {aiLoading && (<div style={{display:'flex',justifyContent:'flex-start'}}><div style={{padding:'10px 14px',borderRadius:'16px 16px 16px 4px',background:'#F0F2F5',color:'#999',fontSize:'13px'}}>typing…</div></div>)} </div> <div style={{display:'flex',gap:'8px'}}> <input value={aiInput} onChange={e=>setAiInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){askAI(aiInput);setAiInput('')}}} placeholder={tx('Ask a question…')} style={{flex:1,height:'42px',border:'1.5px solid #e5e7eb',borderRadius:'21px',padding:'0 16px',fontSize:'14px',outline:'none',fontFamily:'inherit'}}/> <button onClick={()=>{askAI(aiInput);setAiInput('')}} disabled={aiLoading} style={{width:'42px',height:'42px',borderRadius:'50%',background:'#4F46E5',border:'none',color:'#fff',cursor:'pointer',fontSize:'16px',flexShrink:0}}>↑</button> </div> </div> )} <div className={`hero-panel ${mobileFilters?'mob-open':''}`} style={{width:'560px',maxWidth:'100%',background:'#fff',borderRadius:'16px',padding:'16px',boxShadow:'0 12px 40px rgba(0,0,0,0.25)'}}>
             <div className="hero-filtergrid" style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'10px',marginBottom:'10px'}}>
-              <div style={{gridColumn:'span 3'}}><label style={heroLbl}>Sort by</label>
+              <div style={{gridColumn:'span 3'}}><label style={heroLbl}>{tx('Sort by')}</label>
                 <select value={filterSort} onChange={e=>setFilterSort(e.target.value)} style={heroField}>
-                  <option value="newest">Newest first</option>
-                  <option value="price_asc">Price: Low to High</option>
-                  <option value="price_desc">Price: High to Low</option>
+                  <option value="newest">{tx('Newest first')}</option>
+                  <option value="price_asc">{tx('Price: Low to High')}</option>
+                  <option value="price_desc">{tx('Price: High to Low')}</option>
                 </select></div>
               {activeCat==='All' && <>
-                <div><label style={heroLbl}>Category</label>
+                <div><label style={heroLbl}>{tx('Category')}</label>
                   <select value={filterSubcat} onChange={e=>setFilterSubcat(e.target.value)} style={heroField}>
-                    <option value="">All categories</option>{['Properties','Vehicles','Machinery','Classifieds','Jobs'].map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('All categories')}</option>{['Properties','Vehicles','Machinery','Classifieds','Jobs'].map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Min price</label>
+                <div><label style={heroLbl}>{tx('Min price')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMinPrice} onChange={e=>setFilterMinPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
-                <div><label style={heroLbl}>Max price</label>
+                <div><label style={heroLbl}>{tx('Max price')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMaxPrice} onChange={e=>setFilterMaxPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
               </>}
               {activeCat==='Properties' && <>
-                <div><label style={heroLbl}>Purpose</label>
+                <div><label style={heroLbl}>{tx('Purpose')}</label>
                   <select value={filterPurpose} onChange={e=>setFilterPurpose(e.target.value)} style={heroField}>
-                    <option value="">Any</option>{HERO_PURPOSE.map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('Any')}</option>{HERO_PURPOSE.map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Type</label>
+                <div><label style={heroLbl}>{tx('Type')}</label>
                   <select value={filterSubcat} onChange={e=>setFilterSubcat(e.target.value)} style={heroField}>
-                    <option value="">All types</option>{(SUBCATS['Properties']||[]).map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('All types')}</option>{(SUBCATS['Properties']||[]).map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Furnishing</label>
+                <div><label style={heroLbl}>{tx('Furnishing')}</label>
                   <select value={filterFurnished} onChange={e=>setFilterFurnished(e.target.value)} style={heroField}>
-                    <option value="">Any</option><option value="Furnished">Furnished</option><option value="Unfurnished">Unfurnished</option>
+                    <option value="">{tx('Any')}</option><option value="Furnished">{tx('Furnished')}</option><option value="Unfurnished">{tx('Unfurnished')}</option>
                   </select></div>
-                <div><label style={heroLbl}>Bedrooms</label>
+                <div><label style={heroLbl}>{tx('Bedrooms')}</label>
                   <select value={filterBeds} onChange={e=>setFilterBeds(e.target.value)} style={heroField}>
-                    <option value="">Any</option>{['1','2','3','4','5'].map(o=><option key={o} value={o}>{o}+</option>)}
+                    <option value="">{tx('Any')}</option>{['1','2','3','4','5'].map(o=><option key={o} value={o}>{o}+</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Bathrooms</label>
+                <div><label style={heroLbl}>{tx('Bathrooms')}</label>
                   <select value={filterBaths} onChange={e=>setFilterBaths(e.target.value)} style={heroField}>
-                    <option value="">Any</option>{['1','2','3','4'].map(o=><option key={o} value={o}>{o}+</option>)}
+                    <option value="">{tx('Any')}</option>{['1','2','3','4'].map(o=><option key={o} value={o}>{o}+</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Min price</label>
+                <div><label style={heroLbl}>{tx('Min price')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMinPrice} onChange={e=>setFilterMinPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
-                <div style={{gridColumn:'span 3'}}><label style={heroLbl}>Max price</label>
+                <div style={{gridColumn:'span 3'}}><label style={heroLbl}>{tx('Max price')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMaxPrice} onChange={e=>setFilterMaxPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
               </>}
               {activeCat==='Vehicles' && <>
-                <div><label style={heroLbl}>Type</label>
+                <div><label style={heroLbl}>{tx('Type')}</label>
                   <select value={filterSubcat} onChange={e=>setFilterSubcat(e.target.value)} style={heroField}>
-                    <option value="">All types</option>{(SUBCATS['Vehicles']||[]).map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('All types')}</option>{(SUBCATS['Vehicles']||[]).map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Make</label>
+                <div><label style={heroLbl}>{tx('Make')}</label>
                   <select value={filterMake} onChange={e=>setFilterMake(e.target.value)} style={heroField}>
-                    <option value="">All makes</option>{HERO_MAKES.map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('All makes')}</option>{HERO_MAKES.map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Fuel</label>
+                <div><label style={heroLbl}>{tx('Fuel')}</label>
                   <select value={filterFuel} onChange={e=>setFilterFuel(e.target.value)} style={heroField}>
-                    <option value="">Any</option>{HERO_FUEL.map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('Any')}</option>{HERO_FUEL.map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Transmission</label>
+                <div><label style={heroLbl}>{tx('Transmission')}</label>
                   <select value={filterTransmission} onChange={e=>setFilterTransmission(e.target.value)} style={heroField}>
-                    <option value="">Any</option>{HERO_TRANSMISSION.map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('Any')}</option>{HERO_TRANSMISSION.map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Min year</label>
+                <div><label style={heroLbl}>{tx('Min year')}</label>
                   <select value={filterMinYear} onChange={e=>setFilterMinYear(e.target.value)} style={heroField}>
-                    <option value="">Any</option>{HERO_YEARS.map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('Any')}</option>{HERO_YEARS.map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Min price</label>
+                <div><label style={heroLbl}>{tx('Min price')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMinPrice} onChange={e=>setFilterMinPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
-                <div style={{gridColumn:'span 3'}}><label style={heroLbl}>Max price</label>
+                <div style={{gridColumn:'span 3'}}><label style={heroLbl}>{tx('Max price')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMaxPrice} onChange={e=>setFilterMaxPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
               </>}
               {activeCat==='Machinery' && <>
-                <div><label style={heroLbl}>Type</label>
+                <div><label style={heroLbl}>{tx('Type')}</label>
                   <select value={filterSubcat} onChange={e=>setFilterSubcat(e.target.value)} style={heroField}>
-                    <option value="">All types</option>{(SUBCATS['Machinery']||[]).map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('All types')}</option>{(SUBCATS['Machinery']||[]).map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Condition</label>
+                <div><label style={heroLbl}>{tx('Condition')}</label>
                   <select value={filterCondition} onChange={e=>setFilterCondition(e.target.value)} style={heroField}>
-                    <option value="">Any</option>{HERO_CONDITION.map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('Any')}</option>{HERO_CONDITION.map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Min year</label>
+                <div><label style={heroLbl}>{tx('Min year')}</label>
                   <select value={filterMinYear} onChange={e=>setFilterMinYear(e.target.value)} style={heroField}>
-                    <option value="">Any</option>{HERO_YEARS.map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('Any')}</option>{HERO_YEARS.map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Min price</label>
+                <div><label style={heroLbl}>{tx('Min price')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMinPrice} onChange={e=>setFilterMinPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
-                <div style={{gridColumn:'span 2'}}><label style={heroLbl}>Max price</label>
+                <div style={{gridColumn:'span 2'}}><label style={heroLbl}>{tx('Max price')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMaxPrice} onChange={e=>setFilterMaxPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
               </>}
               {activeCat==='Classifieds' && <>
-                <div><label style={heroLbl}>Type</label>
+                <div><label style={heroLbl}>{tx('Type')}</label>
                   <select value={filterSubcat} onChange={e=>setFilterSubcat(e.target.value)} style={heroField}>
-                    <option value="">All types</option>{(SUBCATS['Classifieds']||[]).map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('All types')}</option>{(SUBCATS['Classifieds']||[]).map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Condition</label>
+                <div><label style={heroLbl}>{tx('Condition')}</label>
                   <select value={filterCondition} onChange={e=>setFilterCondition(e.target.value)} style={heroField}>
-                    <option value="">Any</option>{HERO_CONDITION.map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('Any')}</option>{HERO_CONDITION.map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Min price</label>
+                <div><label style={heroLbl}>{tx('Min price')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMinPrice} onChange={e=>setFilterMinPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
-                <div style={{gridColumn:'span 3'}}><label style={heroLbl}>Max price</label>
+                <div style={{gridColumn:'span 3'}}><label style={heroLbl}>{tx('Max price')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMaxPrice} onChange={e=>setFilterMaxPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
               </>}
               {activeCat==='Jobs' && <>
-                <div><label style={heroLbl}>Field</label>
+                <div><label style={heroLbl}>{tx('Field')}</label>
                   <select value={filterField} onChange={e=>setFilterField(e.target.value)} style={heroField}>
-                    <option value="">All fields</option>{HERO_FIELDS.map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('All fields')}</option>{HERO_FIELDS.map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Employment</label>
+                <div><label style={heroLbl}>{tx('Employment')}</label>
                   <select value={filterEmployment} onChange={e=>setFilterEmployment(e.target.value)} style={heroField}>
-                    <option value="">Any</option>{HERO_EMPLOYMENT.map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('Any')}</option>{HERO_EMPLOYMENT.map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
-                <div><label style={heroLbl}>Min salary</label>
+                <div><label style={heroLbl}>{tx('Min salary')}</label>
                   <input inputMode="numeric" placeholder="ETB" value={filterMinPrice} onChange={e=>setFilterMinPrice(e.target.value.replace(/[^0-9]/g,''))} style={heroField}/></div>
               </>}
               {activeCat==='Discover' && <>
-                <div style={{gridColumn:'span 3'}}><label style={heroLbl}>Type</label>
+                <div style={{gridColumn:'span 3'}}><label style={heroLbl}>{tx('Type')}</label>
                   <select value={filterSubcat} onChange={e=>setFilterSubcat(e.target.value)} style={heroField}>
-                    <option value="">All experiences</option>{(SUBCATS['Discover']||[]).map(o=><option key={o} value={o}>{o}</option>)}
+                    <option value="">{tx('All experiences')}</option>{(SUBCATS['Discover']||[]).map(o=><option key={o} value={o}>{tx(o)}</option>)}
                   </select></div>
               </>}
             </div>
             <div className="hero-searchrow" style={{display:'grid',gridTemplateColumns:'1fr 1.4fr auto',gap:'10px',alignItems:'end'}}>
-              <div><label style={heroLbl}>City</label>
+              <div><label style={heroLbl}>{tx('City')}</label>
                 <select value={filterCity} onChange={e=>setFilterCity(e.target.value)} style={heroField}>
-                  <option value="">All cities</option>{CITIES.map(c=><option key={c} value={c}>{c}</option>)}
+                  <option value="">{tx('All cities')}</option>{CITIES.map(c=><option key={c} value={c}>{tx(c)}</option>)}
                 </select></div>
-              <div><label style={heroLbl}>Keyword</label>
+              <div><label style={heroLbl}>{tx('Keyword')}</label>
                 <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t('nav.search')} style={heroField}/></div>
               <button onClick={()=>{const el=document.getElementById('results');if(el)el.scrollIntoView({behavior:'smooth'})}}
                 style={{height:'30px',background:'#fff',color:'#111',border:'1px solid #E5E7EB',borderRadius:'8px',padding:'0 14px',fontSize:'13px',fontWeight:700,cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap'}}>
@@ -940,7 +942,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                       {t('cats.' + cat.key)}
                     </div>
                     {cat.items.map(item=>(
-                      <div key={item} style={{fontSize:'11px',color:'#6B7280',marginBottom:'4px'}}>{item}</div>
+                      <div key={item} style={{fontSize:'11px',color:'#6B7280',marginBottom:'4px'}}>{tx(item)}</div>
                     ))}
                     <div style={{fontSize:'11px',color:'#2563EB',fontWeight:600,marginTop:'8px'}}>
                       {t('home.viewAll')} →
@@ -973,7 +975,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                     <div style={{marginBottom:'24px'}}>
                       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'12px'}}>
                         <h2 className="popular-h" style={{fontSize:'15px',fontWeight:700,color:'#111',margin:0}}>
-                          Popular in {t('cats.' + cat.key)}
+                          {tx('Popular in {x}',{x:t('cats.' + cat.key)})}
                         </h2>
                         <span onClick={()=>setActiveCat(cat.name)} style={{fontSize:'12px',color:'#6B7280',cursor:'pointer'}}>{t('home.seeAll')}</span>
                       </div>
@@ -986,7 +988,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                       </div>
                     </div>
                   )}
-                  {items.length===0 && <div style={{fontSize:'13px',color:'#9CA3AF',margin:'-14px 0 22px'}}>No listings yet — be the first to post.</div>}
+                  {items.length===0 && <div style={{fontSize:'13px',color:'#9CA3AF',margin:'-14px 0 22px'}}>{tx('No listings yet — be the first to post.')}</div>}
                   {banner}
                 </div>
               )
@@ -1005,7 +1007,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
       <div className="feat-band" style={{maxWidth:'1280px',margin:'0 auto',padding:'0 20px 8px',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:'14px',alignItems:'start'}}>
           {featuredListings.length > 0 && (
             <div>
-              <div style={{fontSize:'8px',color:'#9CA3AF',letterSpacing:'2px',textTransform:'uppercase',marginBottom:'8px',fontWeight:600}}>Featured listings</div>
+              <div style={{fontSize:'8px',color:'#9CA3AF',letterSpacing:'2px',textTransform:'uppercase',marginBottom:'8px',fontWeight:600}}>{tx('Featured listings')}</div>
               {featuredListings.slice(0,2).map(l=><FeaturedCard key={l.id} l={l} locale={locale}/>)}
             </div>
           )}
@@ -1022,7 +1024,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
               {title:t('footer.ethiopia'),links:['Addis Ababa','Hawassa','Bahir Dar','Dire Dawa']},
               {title:t('footer.support'), links:['Help Center','Contact Us','Safety Tips','Report Listing']},
               {title:t('footer.follow'),  links:['Facebook','Telegram','Instagram','TikTok']},
-              {title:'Languages',         links:['English','አማርኛ']},
+              {title:tx('Languages'),         links:['English','አማርኛ']},
             ].map(col=>(
               <div key={col.title}>
                 <div style={{fontSize:'10px',fontWeight:700,textTransform:'uppercase',letterSpacing:'1.5px',color:'#9CA3AF',marginBottom:'10px'}}>{col.title}</div>
@@ -1030,9 +1032,9 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                   const linkStyle={display:'block',fontSize:'13px',color:'#6B7280',marginBottom:'7px',cursor:'pointer',textDecoration:'none'} as const
                   const pagePath=({'About Us':'about','Careers':'careers','Advertise with Us':'advertise','Legal Hub':'legal','Help Center':'help','Contact Us':'contact','Safety Tips':'safety','Report Listing':'contact'} as Record<string,string>)[l]
                   const langCode=({'English':'en','አማርኛ':'am'} as Record<string,string>)[l]
-                  if(pagePath) return <a key={l} href={`/${locale}/${pagePath}`} style={linkStyle}>{l}</a>
-                  if(langCode) return <a key={l} href={`/${langCode}`} style={linkStyle}>{l}</a>
-                  if(CITIES.includes(l)) return <a key={l} href="#results" onClick={()=>setFilterCity(l)} style={linkStyle}>{l}</a>
+                  if(pagePath) return <a key={l} href={`/${locale}/${pagePath}`} style={linkStyle}>{langCode ? l : tx(l)}</a>
+                  if(langCode) return <a key={l} href={`/${langCode}`} style={linkStyle}>{langCode ? l : tx(l)}</a>
+                  if(CITIES.includes(l)) return <a key={l} href="#results" onClick={()=>setFilterCity(l)} style={linkStyle}>{langCode ? l : tx(l)}</a>
                   return <div key={l} style={{fontSize:'13px',color:'#6B7280',marginBottom:'7px',cursor:'pointer'}}>{l}</div>
                 })}
               </div>
