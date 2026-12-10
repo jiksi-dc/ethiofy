@@ -952,7 +952,15 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
             ].map(col=>(
               <div key={col.title}>
                 <div style={{fontSize:'10px',fontWeight:700,textTransform:'uppercase',letterSpacing:'1.5px',color:'#9CA3AF',marginBottom:'10px'}}>{col.title}</div>
-                {col.links.map(l=><div key={l} style={{fontSize:'13px',color:'#6B7280',marginBottom:'7px',cursor:'pointer'}}>{l}</div>)}
+                {col.links.map(l=>{
+                  const linkStyle={display:'block',fontSize:'13px',color:'#6B7280',marginBottom:'7px',cursor:'pointer',textDecoration:'none'} as const
+                  const pagePath=({'About Us':'about','Careers':'careers','Advertise with Us':'advertise','Legal Hub':'legal','Help Center':'help','Contact Us':'contact','Safety Tips':'safety','Report Listing':'contact'} as Record<string,string>)[l]
+                  const langCode=({'English':'en','አማርኛ':'am'} as Record<string,string>)[l]
+                  if(pagePath) return <a key={l} href={`/${locale}/${pagePath}`} style={linkStyle}>{l}</a>
+                  if(langCode) return <a key={l} href={`/${langCode}`} style={linkStyle}>{l}</a>
+                  if(CITIES.includes(l)) return <a key={l} href="#results" onClick={()=>setFilterCity(l)} style={linkStyle}>{l}</a>
+                  return <div key={l} style={{fontSize:'13px',color:'#6B7280',marginBottom:'7px',cursor:'pointer'}}>{l}</div>
+                })}
               </div>
             ))}
           </div>
