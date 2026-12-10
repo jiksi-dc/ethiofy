@@ -50,6 +50,9 @@ export async function POST(req: NextRequest) {
   const is_seller_reply = target.user_id === user_id
   const r = Number(rawRating)
   const rating = !is_seller_reply && r >= 1 && r <= 5 ? Math.round(r) : null
+  if (!String(body || '').trim() && rating == null) {
+    return Response.json({ error: 'Please write a comment first.' }, { status: 400 })
+  }
   if (body && body.length > 500) {
     return Response.json({ error: 'Comment too long (max 500 chars)' }, { status: 400 })
   }
