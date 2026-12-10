@@ -8,6 +8,12 @@ import SampleBand from '@/components/SampleBand'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 
+// Remembers where the visitor was on the home page (category, filters, scroll position),
+// so pressing Back from a listing returns them to the same place.
+const HOME_STATE_KEY = 'ethiofy_home_state'
+let cameBackToHome = false
+if (typeof window !== 'undefined') window.addEventListener('popstate', () => { cameBackToHome = true })
+
 function renderAiMarkdown(src: string){
   let s = src.replace(/[<>]/g, c => (c === '<' ? '&lt;' : '&gt;'))
   s = s.replace(/(?:^\|.*\|[ \t]*\n?)+/gm, block => {
@@ -188,6 +194,9 @@ export default function Home() {
   const t = useTranslations()
   const locale = useLocale()
   const [activeCat, setActiveCat] = useState('All')
+  const homeRestore = useRef<any>(null)
+  const fetchSeq = useRef(0)
+  const homeScrollY = useRef(0)
   const [adMuted, setAdMuted] = useState(true)
   const [adPaused, setAdPaused] = useState(false)
   const adRef = useRef<HTMLVideoElement>(null)
@@ -257,7 +266,15 @@ const [featuredListings, setFeaturedListings] = useState<any[]>([])
     })
   },[activeCat])
 
+  const applyHomeFilters = (v:any) => {
+    setFilterCity(v.city||''); setFilterSubcat(v.subcat||''); setFilterMinPrice(v.minPrice||''); setFilterMaxPrice(v.maxPrice||'')
+    setFilterSort(v.sort||'newest'); setFilterPurpose(v.purpose||''); setFilterBeds(v.beds||''); setFilterBaths(v.baths||'')
+    setFilterFurnished(v.furnished||''); setFilterMake(v.make||''); setFilterFuel(v.fuel||''); setFilterTransmission(v.transmission||'')
+    setFilterMinYear(v.minYear||''); setFilterCondition(v.condition||''); setFilterEmployment(v.employment||''); setFilterField(v.field||'')
+  }
+
   useEffect(()=>{
+    if (homeRestore.current && homeRestore.current.cat === activeCat) { applyHomeFilters(homeRestore.current); return }
     setFilterCity('')
     setFilterSubcat('')
     setFilterMinPrice('')
@@ -275,6 +292,62 @@ const [featuredListings, setFeaturedListings] = useState<any[]>([])
     setFilterEmployment('')
     setFilterField('')
   },[activeCat])
+
+  // On Back (or Forward) to the home page, bring back the saved category, filters and search.
+  useEffect(()=>{
+    const w = window as any
+    const nav = performance.getEntriesByType('navigation')[0] as any
+    const firstMount = !w.__ethiofyHomeSeen
+    w.__ethiofyHomeSeen = true
+    const back = cameBackToHome || (firstMount && nav && nav.type === 'back_forward')
+    cameBackToHome = false
+    if (!back) return
+    try {
+      const v = JSON.parse(sessionStorage.getItem(HOME_STATE_KEY) || 'null')
+      if (!v) return
+      homeRestore.current = v
+      homeScrollY.current = v.y || 0
+      setSearch(v.search || '')
+      if (v.cat && v.cat !== 'All') setActiveCat(v.cat)
+      else applyHomeFilters(v)
+    } catch {}
+  },[])
+
+  // Keep the saved state up to date.
+  const saveHomeState = () => {
+    try {
+      sessionStorage.setItem(HOME_STATE_KEY, JSON.stringify({ cat:activeCat, search, y:homeScrollY.current,
+        city:filterCity, subcat:filterSubcat, minPrice:filterMinPrice, maxPrice:filterMaxPrice, sort:filterSort, purpose:filterPurpose,
+        beds:filterBeds, baths:filterBaths, furnished:filterFurnished, make:filterMake, fuel:filterFuel, transmission:filterTransmission,
+        minYear:filterMinYear, condition:filterCondition, employment:filterEmployment, field:filterField }))
+    } catch {}
+  }
+  const saveHomeStateRef = useRef(saveHomeState)
+  saveHomeStateRef.current = saveHomeState
+  useEffect(()=>{ if (!homeRestore.current) saveHomeState() },[activeCat,search,filterCity,filterSubcat,filterMinPrice,filterMaxPrice,filterSort,filterPurpose,filterBeds,filterBaths,filterFurnished,filterMake,filterFuel,filterTransmission,filterMinYear,filterCondition,filterEmployment,filterField])
+  useEffect(()=>{
+    let timer: any = null
+    const onScroll = () => {
+      if (homeRestore.current || timer) return
+      timer = setTimeout(()=>{ timer = null; homeScrollY.current = window.scrollY; saveHomeStateRef.current() }, 200)
+    }
+    window.addEventListener('scroll', onScroll, { passive:true })
+    return () => { window.removeEventListener('scroll', onScroll); if (timer) clearTimeout(timer) }
+  },[])
+
+  // Once the listings are back on screen, return to the saved scroll position.
+  useEffect(()=>{
+    const v = homeRestore.current
+    if (!v || loading || v.cat !== activeCat) return
+    let tries = 0
+    const go = () => {
+      const want = v.y || 0
+      const canReach = document.documentElement.scrollHeight - window.innerHeight >= want - 4
+      if (canReach || tries >= 12) { window.scrollTo(0, want); homeScrollY.current = want; homeRestore.current = null; saveHomeStateRef.current(); return }
+      tries++; setTimeout(go, 150)
+    }
+    setTimeout(go, 60)
+  },[loading, activeCat])
 
   async function loadSaved(userId: string) {
     const supabase = createClient()
@@ -295,6 +368,7 @@ setFeaturedListings((data as any)||[])
 }
 
 async function fetchListings() {
+    const mine = ++fetchSeq.current
     setLoading(true)
     const supabase = createClient()
     const {data:{user:u}} = await supabase.auth.getUser()
@@ -302,6 +376,7 @@ async function fetchListings() {
     if (activeCat==='Discover') q = q.ilike('category','Discover Ethiopia')
 else if (activeCat!=='All') q = q.ilike('category',activeCat)
     const {data} = await q.limit(100)
+    if (mine !== fetchSeq.current) return // a newer request has started; ignore this older answer
     setListings((data as any)||[])
     setLoading(false)
   }
