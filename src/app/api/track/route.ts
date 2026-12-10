@@ -1,5 +1,6 @@
 import { createHash } from 'crypto'
-import { serviceDb } from '../_lib/session'
+import { serviceDb, sessionUser } from '../_lib/session'
+import { SAMPLE_OWNER_ID } from '@/lib/samples'
 
 // Counts visits and searches for the owner's Growth page.
 // Stores only daily totals: no names, emails or internet addresses.
@@ -10,6 +11,10 @@ export async function POST(req: Request) {
     const { kind, query, results } = await req.json()
     const db = serviceDb()
     if (!db) return Response.json({ ok: false })
+
+    // The owner's own browsing is not counted.
+    const me = await sessionUser()
+    if (me && me.id === SAMPLE_OWNER_ID) return Response.json({ ok: false })
 
     // A per-visitor hourly cap, so nobody can flood the counters.
     const hour = new Date().toISOString().slice(0, 13)
