@@ -174,7 +174,6 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
       }
 
       setStatus('💾 Saving your listing...')
-      const supabase = createClient()
       const finalImages = image_urls.length ? image_urls : existingImages
       const row: any = {
         title, description: desc, price_label: `${currency} ${Number(price).toLocaleString()}`,
@@ -191,17 +190,12 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
         venue, website, organizer, region, admission_fee: admission,
         contact_phone: phone,
       }
-      if (editId) {
-        const { error: dbErr } = await supabase.from('listings').update(row).eq('id', editId)
-        if (dbErr) { setError('Failed to save: ' + dbErr.message); setLoading(false); setStatus(''); return }
-        setPostedId(editId)
-        setStatus('🎉 Listing updated!')
-      } else {
-        const { data: newListing, error: dbErr } = await supabase.from('listings').insert({ ...row, status: 'active', user_id: user?.id }).select('id').single()
-        if (dbErr) { setError('Failed to save: ' + dbErr.message); setLoading(false); setStatus(''); return }
-        setPostedId(newListing?.id || null)
-        setStatus('🎉 Your listing is live!')
-      }
+      // Saved on the server, which verifies the approval from the automatic check
+      const saveRes = await fetch('/api/listings', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ row, editId: editId || null, approval: mod.approval }) })
+      const saved = await saveRes.json().catch(()=>({}))
+      if (!saveRes.ok || !saved.id) { setError(saved.error || 'Failed to save. Please try again.'); setLoading(false); setStatus(''); return }
+      setPostedId(saved.id)
+      setStatus(editId ? '🎉 Listing updated!' : '🎉 Your listing is live!')
     } catch (e: any) { setError(e.message || 'Something went wrong'); setLoading(false); setStatus('') }
   }
 
