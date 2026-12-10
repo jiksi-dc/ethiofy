@@ -435,7 +435,7 @@ const markAsSold = async () => {
           <div style={{background:'#fff',borderRadius:'14px',border:'1px solid #F3F4F6',padding:'24px'}}>
             <h1 style={{fontSize:'20px',fontWeight:700,color:'#111',marginBottom:'8px'}}>{listing.title}</h1>
             <div style={{fontSize:'12px',color:'#9CA3AF',marginBottom:'20px'}}>
-              {listing.neighbourhood}, {listing.city} · Posted {new Date(listing.created_at).toLocaleDateString('en-ET',{year:'numeric',month:'long',day:'numeric'})}{listing.views ? ` · ${listing.views.toLocaleString()} views` : ''}
+              {[listing.neighbourhood,listing.city].filter(Boolean).join(', ')} · Posted {new Date(listing.created_at).toLocaleDateString('en-ET',{year:'numeric',month:'long',day:'numeric'})}{listing.views ? ` · ${listing.views.toLocaleString()} views` : ''}
             </div>
             {(() => {
               const specs = [
@@ -530,7 +530,7 @@ const markAsSold = async () => {
             {[
               ['Category',listing.category],
               ['Type',listing.subcategory],
-              ['Location',`${listing.neighbourhood}, ${listing.city}`],
+              ['Location',[listing.neighbourhood,listing.city].filter(Boolean).join(', ')],
               ['Make',listing.make],
               ['Model',listing.model],
               ['Year',listing.year],
