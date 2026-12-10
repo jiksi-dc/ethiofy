@@ -141,6 +141,13 @@ export async function POST(req: NextRequest) {
       return json({ ok: true })
     }
 
+    if (action === 'modlog_delete') {
+      if (!ids.length) return json({ error: 'ids required' }, 400)
+      const { error } = await db.from('moderation_log').delete().in('id', ids)
+      if (error) throw error
+      return json({ ok: true })
+    }
+
     if (action === 'gate') {
       const gate_user = String(body.gate_user || '')
       const gate_pwd = String(body.gate_pwd || '')
