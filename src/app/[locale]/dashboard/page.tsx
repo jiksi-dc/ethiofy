@@ -48,6 +48,30 @@ export default function Dashboard() {
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileSaved, setProfileSaved] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // Identity verification (ID photo + selfie, reviewed by the Ethiofy team)
+  const [verify, setVerify] = useState<any>(null)
+  const [idType, setIdType] = useState('')
+  const [idFile, setIdFile] = useState<File|null>(null)
+  const [selfieFile, setSelfieFile] = useState<File|null>(null)
+  const [verifyBusy, setVerifyBusy] = useState(false)
+  const [verifyError, setVerifyError] = useState('')
+  useEffect(() => { fetch('/api/verify').then(r => r.json()).then(setVerify).catch(() => setVerify({ status: 'none' })) }, [])
+  const submitVerify = async () => {
+    setVerifyError('')
+    if (!idType) { setVerifyError('Please choose the type of ID.'); return }
+    if (!idFile) { setVerifyError('Please add a photo of your ID.'); return }
+    if (!selfieFile) { setVerifyError('Please add a selfie.'); return }
+    setVerifyBusy(true)
+    try {
+      const fd = new FormData()
+      fd.append('id_type', idType); fd.append('id', idFile); fd.append('selfie', selfieFile)
+      const r = await fetch('/api/verify', { method: 'POST', body: fd })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) setVerifyError(d.error || 'Something went wrong. Please try again.')
+      else { setVerify({ status: 'pending' }); setIdFile(null); setSelfieFile(null) }
+    } catch { setVerifyError('Something went wrong. Please try again.') }
+    setVerifyBusy(false)
+  }
   const { blocked } = useBlocked()
   const [deletingAccount, setDeletingAccount] = useState(false)
   const [deleteError, setDeleteError] = useState('')
@@ -322,6 +346,39 @@ export default function Dashboard() {
               {savingProfile?'Saving...':'Save profile'}
             </button>
             {profileSaved&&<span style={{marginLeft:'12px',fontSize:'13px',color:'#059669'}}>✓ Saved</span>}
+            {user?.id !== SAMPLE_OWNER_ID && <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
+              <h2 style={{fontSize:'15px',fontWeight:700,color:'#111',marginBottom:'6px'}}>Get verified</h2>
+              {verify?.status === 'approved' ? (
+                <p style={{fontSize:'13px',color:'#047857',lineHeight:1.6,fontWeight:600}}>✓ Your identity is verified. The Verified badge shows on your profile and your ads.</p>
+              ) : verify?.status === 'pending' ? (
+                <p style={{fontSize:'13px',color:'#6B7280',lineHeight:1.6}}>Your ID and selfie were received and are being reviewed. You will see the result here.</p>
+              ) : (
+                <>
+                  <p style={{fontSize:'13px',color:'#6B7280',lineHeight:1.6,marginBottom:'12px'}}>Buyers trust verified sellers. Send a photo of your ID and a selfie. The Ethiofy team checks that they match, then deletes both photos. Only the Verified badge is shown to others.</p>
+                  {verify?.status === 'rejected' && <div style={{marginBottom:'12px',padding:'10px 12px',background:'#FEF2F2',color:'#B91C1C',fontSize:'13px',borderRadius:'8px'}}>Your last request was not approved{verify.note ? ': ' + verify.note : '.'} You can send new photos.</div>}
+                  <label style={{fontSize:'12px',fontWeight:700,color:'#6B7280',display:'block',marginBottom:'6px',textTransform:'uppercase' as const,letterSpacing:'0.5px'}}>Type of ID</label>
+                  <select value={idType} onChange={e=>setIdType(e.target.value)} style={{width:'100%',padding:'10px 14px',border:'1.5px solid #E5E7EB',borderRadius:'10px',fontSize:'14px',fontFamily:'inherit',outline:'none',background:'#fff',marginBottom:'14px'}}>
+                    <option value="">Select...</option>
+                    {['National ID (Fayda)','Kebele ID','Passport','Driving licence'].map(o=><option key={o} value={o}>{o}</option>)}
+                  </select>
+                  {[
+                    {label:'Photo of your ID',hint:'The whole ID, flat, in good light, every word readable',file:idFile,set:setIdFile,capture:'environment'},
+                    {label:'Selfie',hint:'Your face only, looking at the camera, no hat or sunglasses',file:selfieFile,set:setSelfieFile,capture:'user'},
+                  ].map(f=>(
+                    <div key={f.label} style={{marginBottom:'14px'}}>
+                      <label style={{fontSize:'12px',fontWeight:700,color:'#6B7280',display:'block',marginBottom:'6px',textTransform:'uppercase' as const,letterSpacing:'0.5px'}}>{f.label}</label>
+                      <label style={{display:'flex',alignItems:'center',gap:'10px',padding:'10px 14px',border:'1.5px dashed #D1D5DB',borderRadius:'10px',cursor:'pointer',fontSize:'13px',color:f.file?'#111':'#6B7280'}}>
+                        <input type="file" accept="image/*" capture={f.capture as any} onChange={e=>f.set(e.target.files?.[0]||null)} style={{display:'none'}}/>
+                        <span style={{fontWeight:600,color:'#2563EB',flexShrink:0}}>{f.file?'Change':'Add photo'}</span>
+                        <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.file?f.file.name:f.hint}</span>
+                      </label>
+                    </div>
+                  ))}
+                  {verifyError && <div style={{marginBottom:'12px',padding:'10px 12px',background:'#FEF2F2',color:'#B91C1C',fontSize:'13px',borderRadius:'8px'}}>{verifyError}</div>}
+                  <button onClick={submitVerify} disabled={verifyBusy} style={{padding:'11px 28px',background:'#111',color:'white',border:'none',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',opacity:verifyBusy?0.6:1}}>{verifyBusy?'Sending...':'Send for review'}</button>
+                </>
+              )}
+            </div>}
             <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
               <h2 style={{fontSize:'15px',fontWeight:700,color:'#111',marginBottom:'6px'}}>Blocked members</h2>
               {blocked.length === 0 ? (

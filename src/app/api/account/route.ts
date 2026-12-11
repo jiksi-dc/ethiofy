@@ -28,6 +28,11 @@ async function purge(db: any, uid: string): Promise<string | null> {
   await db.from('reviews').delete().eq('reviewer_id', uid)
   await db.from('reviews').delete().eq('seller_id', uid)
   await db.from('reports').update({ reporter_id: null }).eq('reporter_id', uid)
+  try {
+    const { data: vf } = await db.storage.from('verification').list(uid, { limit: 100 })
+    if (vf && vf.length) await db.storage.from('verification').remove(vf.map((f: any) => `${uid}/${f.name}`))
+  } catch {}
+  await db.from('verifications').delete().eq('user_id', uid)
   await db.from('user_blocks').delete().eq('blocker_id', uid)
   await db.from('user_blocks').delete().eq('blocked_id', uid)
 

@@ -9,5 +9,10 @@ export async function GET(req: NextRequest) {
   const db = serviceDb()
   if (!db) return Response.json({ profile: null }, { status: 503 })
   const { data } = await db.from('profiles').select('id, full_name, created_at').eq('id', id).maybeSingle()
-  return Response.json({ profile: data || null })
+  let verified = false
+  if (data) {
+    const { data: v } = await db.from('verifications').select('status').eq('user_id', id).maybeSingle()
+    verified = v?.status === 'approved'
+  }
+  return Response.json({ profile: data ? { ...data, verified } : null })
 }

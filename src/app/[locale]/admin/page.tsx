@@ -9,7 +9,7 @@ const OWNER_ID = 'f4e58c4a-8753-4967-a60b-fb89b0094807'
 const SEEN_KEY = 'ethiofy_admin_seen_at'
 const POLL_MS = 60000
 
-type Tab = 'overview' | 'growth' | 'messages' | 'listings' | 'sellers' | 'reports' | 'checks' | 'revenue' | 'access'
+type Tab = 'overview' | 'growth' | 'messages' | 'listings' | 'sellers' | 'verify' | 'reports' | 'checks' | 'revenue' | 'access'
 type Person = { id: string; name: string; email: string; phone: string; joined: string | null; lastSeen: string | null; banned: boolean; isOwner: boolean }
 
 const fmt = (n: number) => n.toLocaleString()
@@ -36,6 +36,8 @@ export default function Admin() {
   const [modlog, setModlog] = useState<any[]>([])
   const [stats, setStats] = useState<any[]>([])
   const [inquiries, setInquiries] = useState<any[]>([])
+  const [verifications, setVerifications] = useState<any[]>([])
+  const [verifyNote, setVerifyNote] = useState<Record<string, string>>({})
   const [fMsg, setFMsg] = useState('new')
   const [statsReady, setStatsReady] = useState(true)
   const [modlogReady, setModlogReady] = useState(true)
@@ -104,6 +106,7 @@ export default function Admin() {
       setModlog(d.modlog || [])
       setStats(d.stats || [])
       setInquiries(d.inquiries || [])
+      setVerifications(d.verifications || [])
       setStatsReady(d.stats_ready !== false)
       setModlogReady(d.modlog_ready !== false)
       setUsers(d.users || [])
@@ -199,7 +202,8 @@ export default function Admin() {
   const blocked = modlog.filter(m => !m.approved)
   const newBlocked = blocked.filter(m => isNew(m.created_at))
   const newMessages = inquiries.filter(m => (m.status || 'new') === 'new')
-  const attention = newListings.length + openReports.length + newBlocked.length + newMessages.length
+  const pendingVerify = verifications.filter(v => v.status === 'pending')
+  const attention = newListings.length + openReports.length + newBlocked.length + newMessages.length + pendingVerify.length
   const categories = Object.keys(byCategory).sort()
   useEffect(() => {
     if (authState === 'ok') document.title = (attention ? `(${attention}) ` : '') + 'Ethiofy Admin'
@@ -322,6 +326,7 @@ export default function Admin() {
     { key: 'messages', label: 'Messages', icon: '✉', badge: newMessages.length },
     { key: 'listings', label: 'Listings', icon: '▤', badge: newListings.length },
     { key: 'sellers', label: 'Sellers', icon: '◍' },
+    { key: 'verify', label: 'Verification', icon: '✓', badge: pendingVerify.length },
     { key: 'reports', label: 'Reports', icon: '⚑', badge: openReports.length },
     { key: 'checks', label: 'AI Checks', icon: '🛡', badge: newBlocked.length },
     { key: 'revenue', label: 'Boosts & Revenue', icon: '◆' },
@@ -416,6 +421,7 @@ export default function Admin() {
                 {[
                   { n: newListings.length, label: 'New listings from sellers', go: () => goListings({ owner: 'new' }), c: '#067647', bg: '#ECFDF3' },
                   { n: newMessages.length, label: 'New messages from Contact Us and Advertise', go: () => { setFMsg('new'); setTab('messages') }, c: '#175CD3', bg: '#EFF8FF' },
+                  { n: pendingVerify.length, label: 'Members waiting to be verified', go: () => setTab('verify'), c: '#6941C6', bg: '#F4F3FF' },
                   { n: openReports.length, label: 'Open reports from users', go: () => { setFReport('open'); setTab('reports') }, c: '#B42318', bg: '#FEF3F2' },
                   { n: newBlocked.length, label: 'Blocked by the automatic check', go: () => { setFCheck('blocked'); setTab('checks') }, c: '#B54708', bg: '#FFFAEB' },
                 ].map((x, i) => (
@@ -618,6 +624,61 @@ export default function Admin() {
         )}
 
         {/* REPORTS */}
+        {tab === 'verify' && (
+          <div>
+            <div style={{ fontSize: '13px', color: '#6B7280', marginBottom: '14px', maxWidth: '720px', lineHeight: 1.6 }}>
+              Compare the face in the selfie with the photo on the ID, and check the ID looks genuine and readable. Approving shows the Verified badge on the member's profile and ads. The two photos are deleted as soon as you approve or decline.
+            </div>
+            {verifications.length === 0 ? (
+              <div style={{ ...card, padding: '48px', textAlign: 'center' }}>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: '#111', marginBottom: '6px' }}>No verification requests</div>
+                <div style={{ fontSize: '13px', color: '#6B7280' }}>When a member submits an ID and a selfie, it shows up here for review.</div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {verifications.map(v => (
+                  <div key={v.user_id} style={{ ...card, padding: '18px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                      <div>
+                        <div style={{ fontWeight: 700, color: '#111' }}>{whoLabel(v.user_id)}</div>
+                        <div style={sub}>{who(v.user_id).email} · {v.id_type || 'ID'} · sent {ago(v.submitted_at)}</div>
+                      </div>
+                      <span style={v.status === 'approved' ? pill('#ECFDF3', '#067647') : v.status === 'rejected' ? pill('#FEF3F2', '#B42318') : pill('#F4F3FF', '#6941C6')}>
+                        {v.status === 'approved' ? 'Verified' : v.status === 'rejected' ? 'Declined' : 'Waiting for review'}
+                      </span>
+                    </div>
+                    {v.status === 'pending' && (
+                      <>
+                        <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                          {[{ label: 'ID document', url: v.id_url }, { label: 'Selfie', url: v.selfie_url }].map(ph => (
+                            <div key={ph.label} style={{ flex: '1 1 260px', maxWidth: '420px' }}>
+                              <div style={{ ...sub, marginBottom: '6px', fontWeight: 600 }}>{ph.label}</div>
+                              {ph.url
+                                ? <a href={ph.url} target="_blank" rel="noopener noreferrer"><img src={ph.url} alt={ph.label} style={{ width: '100%', maxHeight: '320px', objectFit: 'contain', background: '#F5F6F8', borderRadius: '10px', border: '1px solid #ECECEC' }} /></a>
+                                : <div style={{ padding: '40px', textAlign: 'center', background: '#F5F6F8', borderRadius: '10px', color: '#9CA3AF', fontSize: '13px' }}>Photo not available</div>}
+                            </div>
+                          ))}
+                        </div>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                          <button disabled={busy} onClick={() => act('verify_approve', { user_id: v.user_id }, 'Member verified')} style={btn(GREEN)}>Approve</button>
+                          <input value={verifyNote[v.user_id] || ''} onChange={e => setVerifyNote(n => ({ ...n, [v.user_id]: e.target.value }))} placeholder="Reason shown to the member (optional)" style={{ flex: '1 1 220px', maxWidth: '360px', padding: '7px 10px', border: '1px solid #E5E7EB', borderRadius: '8px', fontSize: '12px', fontFamily: 'inherit' }} />
+                          <button disabled={busy} onClick={() => act('verify_reject', { user_id: v.user_id, note: verifyNote[v.user_id] || '' }, 'Request declined')} style={btn('#FEE4E2', '#B42318')}>Decline</button>
+                        </div>
+                      </>
+                    )}
+                    {v.status !== 'pending' && (
+                      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <span style={sub}>{v.status === 'approved' ? 'Approved' : 'Declined'} {ago(v.decided_at)}{v.note ? ' · ' + v.note : ''}</span>
+                        <button disabled={busy} onClick={() => act('verify_revoke', { user_id: v.user_id }, v.status === 'approved' ? 'Verification removed' : 'Request cleared')} style={btn('#F0F2F4', '#111')}>{v.status === 'approved' ? 'Remove verification' : 'Clear'}</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {tab === 'reports' && (
           <>
             <div style={{ display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>

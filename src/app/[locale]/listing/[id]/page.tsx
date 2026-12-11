@@ -56,6 +56,12 @@ export default function ListingPage() {
   const [reportLoading, setReportLoading] = useState(false)
 const [shareCopied, setShareCopied] = useState(false)
 const [comments, setComments] = useState<any[]>([])
+  const [sellerVerified, setSellerVerified] = useState(false)
+  useEffect(() => {
+    const sid = listing?.user_id
+    if (!sid || isSample(listing)) return
+    fetch('/api/seller?id=' + sid).then(r => r.json()).then(d => setSellerVerified(!!d.profile?.verified)).catch(() => {})
+  }, [listing?.user_id])
   const { isBlocked } = useBlocked()
 const [commentText, setCommentText] = useState('')
 const [commentLoading, setCommentLoading] = useState(false)
@@ -486,6 +492,7 @@ const markAsSold = async () => {
               </div>
             )}
             <div style={{fontSize:'12px',color:'#9CA3AF',marginBottom:'8px'}}>{listing.city}</div>
+            {sellerVerified && <div style={{display:'inline-flex',alignItems:'center',gap:'4px',background:'#ECFDF5',color:'#059669',fontSize:'11px',fontWeight:700,padding:'3px 10px',borderRadius:'20px',marginBottom:'10px'}}>✓ Verified seller</div>}
             {listing.user_id && !isSample(listing) && (
               <a href={`/${locale}/seller/${listing.user_id}`}
               style={{display:'inline-flex',alignItems:'center',gap:'6px',fontSize:'12px',color:'#2563EB',fontWeight:600,textDecoration:'none',marginBottom:'16px'}}>

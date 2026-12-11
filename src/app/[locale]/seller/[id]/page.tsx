@@ -140,7 +140,7 @@ export default function SellerProfile() {
               </h1>
               {profile?.verified && (
                 <span style={{display:'inline-flex',alignItems:'center',gap:'4px',background:'#ECFDF5',color:'#059669',fontSize:'11px',fontWeight:700,padding:'3px 10px',borderRadius:'20px'}}>
-                  ✓ Verified Seller
+                  ✓ Verified
                 </span>
               )}
             </div>
