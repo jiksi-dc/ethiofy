@@ -52,7 +52,7 @@ export default function SellerProfile() {
   useEffect(() => {
     const supabase = createClient()
     Promise.all([
-      supabase.from('profiles').select('*').eq('id', sellerId).single(),
+      fetch('/api/seller?id=' + sellerId).then(r => r.json()).then(d => ({ data: d.profile })).catch(() => ({ data: null })),
       supabase.from('listings').select('*').eq('user_id', sellerId).eq('status', 'active').order('created_at', { ascending: false }),
       supabase.from('reviews').select('*').eq('seller_id', sellerId).order('created_at', { ascending: false })
     ]).then(([{ data: p }, { data: l }, { data: r }]) => {
@@ -125,16 +125,17 @@ export default function SellerProfile() {
       <div style={{maxWidth:'1280px',margin:'0 auto',padding:'32px 20px'}}>
 
         {/* PROFILE CARD */}
-        <div style={{background:'#fff',borderRadius:'16px',border:'1px solid #F3F4F6',padding:'32px',marginBottom:'24px',display:'flex',alignItems:'center',gap:'24px'}}>
+        <style>{'@media (max-width:640px){.seller-card{padding:20px !important;gap:16px !important}.seller-tip{max-width:none !important;width:100%}}'}</style>
+        <div className="seller-card" style={{background:'#fff',borderRadius:'16px',border:'1px solid #F3F4F6',padding:'32px',marginBottom:'24px',display:'flex',alignItems:'center',gap:'24px',flexWrap:'wrap'}}>
           {/* Avatar */}
           <div style={{width:'80px',height:'80px',borderRadius:'50%',background:'linear-gradient(135deg,#2563EB,#1d4ed8)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'28px',fontWeight:800,color:'white',flexShrink:0}}>
             {profile?.full_name?.charAt(0)?.toUpperCase() || '?'}
           </div>
 
           {/* Info */}
-          <div style={{flex:1}}>
-            <div style={{display:'flex',alignItems:'center',gap:'10px',marginBottom:'6px'}}>
-              <h1 style={{fontSize:'20px',fontWeight:800,color:'#111'}}>
+          <div style={{flex:'1 1 180px',minWidth:0}}>
+            <div style={{display:'flex',alignItems:'center',gap:'10px',marginBottom:'6px',flexWrap:'wrap'}}>
+              <h1 style={{fontSize:'20px',fontWeight:800,color:'#111',overflowWrap:'anywhere'}}>
                 {profile?.full_name || 'Seller'}
               </h1>
               {profile?.verified && (
@@ -165,7 +166,7 @@ export default function SellerProfile() {
           </div>
 
           {/* Safety tip */}
-          <div style={{background:'#FFFBEB',border:'1px solid #FEF3C7',borderRadius:'12px',padding:'14px 18px',maxWidth:'260px'}}>
+          <div className="seller-tip" style={{background:'#FFFBEB',border:'1px solid #FEF3C7',borderRadius:'12px',padding:'14px 18px',maxWidth:'260px'}}>
             <div style={{fontSize:'11px',fontWeight:700,color:'#92400E',marginBottom:'4px'}}>Safety tip</div>
             <div style={{fontSize:'11px',color:'#92400E',lineHeight:1.6}}>Always meet in a public place. Never transfer money before seeing the item.</div>
           </div>

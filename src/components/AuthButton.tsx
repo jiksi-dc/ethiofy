@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 
@@ -28,10 +28,20 @@ export default function AuthButton() {
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc) }
   }, [menuOpen])
 
+  // On a narrow screen the avatar can sit near the left edge; keep the whole menu on screen.
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [shift, setShift] = useState(0)
+  useLayoutEffect(() => {
+    if (!menuOpen || !menuRef.current) { setShift(0); return }
+    const left = menuRef.current.getBoundingClientRect().left + shift
+    setShift(left < 8 ? 8 - left : 0)
+  }, [menuOpen])
+
   async function signOut() {
     await supabase.auth.signOut()
     setMenuOpen(false)
-    router.refresh()
+    // Leave the page: what was on screen belonged to the signed-in account.
+    window.location.href = '/'
   }
 
   if (!user) return (
@@ -49,7 +59,7 @@ export default function AuthButton() {
         {initials}
       </button>
       {menuOpen && (
-        <div style={{position:'absolute',right:0,top:'44px',background:'white',border:'1px solid #E5E7EB',borderRadius:'12px',boxShadow:'0 4px 20px rgba(0,0,0,0.12)',width:'180px',padding:'8px',zIndex:999}}>
+        <div ref={menuRef} style={{position:'absolute',right:-shift,top:'44px',background:'white',border:'1px solid #E5E7EB',borderRadius:'12px',boxShadow:'0 4px 20px rgba(0,0,0,0.12)',width:'180px',padding:'8px',zIndex:999}}>
           <p style={{fontSize:'11px',color:'#9CA3AF',padding:'4px 8px',margin:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{user.email}</p>
           <hr style={{margin:'6px 0',border:'none',borderTop:'1px solid #F3F4F6'}}/>
           <a href='/dashboard' style={{display:'block',padding:'8px',fontSize:'13px',color:'#111',textDecoration:'none',borderRadius:'8px'}}>Dashboard</a>
