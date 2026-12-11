@@ -75,6 +75,7 @@ export default function RegisterPage() {
               style={{width:'100%',padding:'8px 12px',border:'1px solid #e5e7eb',borderRadius:'8px',fontSize:'14px',outline:'none',boxSizing:'border-box'}}
               placeholder="Min 6 characters"/>
           </div>
+          <p style={{fontSize:'12px',color:'#6b7280',lineHeight:1.6,marginBottom:'12px'}}>By creating an account, you agree to the <a href="/terms" target="_blank" rel="noopener" style={{color:'#2563EB'}}>Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener" style={{color:'#2563EB'}}>Privacy Policy</a>.</p>
           <button type="submit" disabled={loading}
             style={{width:'100%',padding:'10px',background:'#facc15',border:'none',borderRadius:'8px',fontSize:'14px',fontWeight:600,cursor:'pointer',opacity:loading?0.5:1}}>
             {loading ? 'Creating account…' : 'Create account'}

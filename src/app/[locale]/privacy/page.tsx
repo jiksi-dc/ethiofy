@@ -32,7 +32,7 @@ export default function PrivacyPage() {
     { title: '11. How long we keep it',
       content: 'We keep your account information, ads and other content for as long as your account exists. When you delete your account, it is removed as described below. Short-lived abuse-prevention records expire on their own. Records we are legally required to keep, such as payment records, are kept for the period the law requires.' },
     { title: '12. Deleting your account and your choices',
-      content: 'You can delete your account yourself at any time: sign in, open Dashboard, then Profile, and choose "Delete my account". This permanently removes your account, your ads and photos, your saved listings, and your comments and reviews. You can edit your profile and edit or delete your ads from the Dashboard at any time. You can also ask us for a copy of your information, or for a correction or deletion, by writing to info@ethiofy.com.' },
+      content: 'You can delete your account yourself at any time: sign in, open Dashboard, then Profile, and choose "Delete my account". This permanently removes your account, your ads and photos, your saved listings, and your comments and reviews. You can edit your profile and edit or delete your ads from the Dashboard at any time. You can also ask us for a copy of your information, or for a correction or deletion, by writing to info@ethiofy.com. Step-by-step instructions are at ethiofy.com/delete-account.' },
     { title: '13. Age',
       content: 'Ethiofy is for people aged 18 and over. We do not knowingly collect information from anyone under 18.' },
     { title: '14. Security',
