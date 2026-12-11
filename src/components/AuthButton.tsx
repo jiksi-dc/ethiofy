@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 
@@ -17,6 +17,17 @@ export default function AuthButton() {
     return () => subscription.unsubscribe()
   }, [])
 
+  // The menu closes when the visitor clicks anywhere else or presses Esc.
+  const boxRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!menuOpen) return
+    const away = (e: MouseEvent) => { if (boxRef.current && !boxRef.current.contains(e.target as Node)) setMenuOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    document.addEventListener('mousedown', away)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc) }
+  }, [menuOpen])
+
   async function signOut() {
     await supabase.auth.signOut()
     setMenuOpen(false)
@@ -33,7 +44,7 @@ export default function AuthButton() {
     : user.email?.slice(0,2).toUpperCase() ?? 'U'
 
   return (
-    <div style={{position:'relative'}}>
+    <div ref={boxRef} style={{position:'relative'}}>
       <button onClick={()=>setMenuOpen(o=>!o)} style={{width:'36px',height:'36px',borderRadius:'50%',background:'#2563EB',color:'white',fontSize:'13px',fontWeight:700,border:'none',cursor:'pointer',fontFamily:'inherit'}}>
         {initials}
       </button>
