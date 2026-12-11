@@ -71,9 +71,9 @@ export default function RegisterPage() {
           </div>
           <div style={{marginBottom:'16px'}}>
             <label style={{display:'block',fontSize:'14px',fontWeight:500,marginBottom:'4px'}}>Password</label>
-            <input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={6}
+            <input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8}
               style={{width:'100%',padding:'8px 12px',border:'1px solid #e5e7eb',borderRadius:'8px',fontSize:'14px',outline:'none',boxSizing:'border-box'}}
-              placeholder="Min 6 characters"/>
+              placeholder="Min 8 characters"/>
           </div>
           <p style={{fontSize:'12px',color:'#6b7280',lineHeight:1.6,marginBottom:'12px'}}>By creating an account, you agree to the <a href="/terms" target="_blank" rel="noopener" style={{color:'#2563EB'}}>Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener" style={{color:'#2563EB'}}>Privacy Policy</a>.</p>
           <button type="submit" disabled={loading}

@@ -160,6 +160,13 @@ export async function POST(req: NextRequest) {
       return json({ ok: true })
     }
 
+    if (action === 'report_delete') {
+      if (!ids.length) return json({ error: 'ids required' }, 400)
+      const { error } = await db.from('reports').delete().in('id', ids)
+      if (error) throw error
+      return json({ ok: true })
+    }
+
     if (action === 'report_status') {
       const status = String(body.status || '')
       if (!ids.length || !['open', 'resolved'].includes(status)) return json({ error: 'bad request' }, 400)

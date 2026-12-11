@@ -177,7 +177,11 @@ export default function SellerProfile() {
           <span style={{fontSize:'12px',color:'#9CA3AF'}}>{listings.length} total</span>
         </div>
 
-        {listings.length === 0 ? (
+        {isBlocked(sellerId) ? (
+          <div style={{background:'#fff',borderRadius:'14px',border:'1px solid #F3F4F6',padding:'60px',textAlign:'center',color:'#9CA3AF',fontSize:'14px'}}>
+            You have blocked this member, so their ads are hidden. Unblock them to see their ads.
+          </div>
+        ) : listings.length === 0 ? (
           <div style={{background:'#fff',borderRadius:'14px',border:'1px solid #F3F4F6',padding:'60px',textAlign:'center',color:'#9CA3AF',fontSize:'14px'}}>
             No active listings from this seller.
           </div>

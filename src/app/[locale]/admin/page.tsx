@@ -636,7 +636,7 @@ export default function Admin() {
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
                     <thead><tr>
-                      <th style={th}>Reported</th><th style={th}>Listing</th><th style={th}>Reason</th><th style={th}>Details</th><th style={th}>Reported by</th><th style={th}>Actions</th>
+                      <th style={th}>When</th><th style={th}>What was reported</th><th style={th}>Reason</th><th style={th}>Details</th><th style={th}>Reported by</th><th style={th}>Actions</th>
                     </tr></thead>
                     <tbody>
                       {reports.filter(r => fReport === 'all' || (r.status || 'open') === fReport).map((r, i) => {
@@ -673,6 +673,7 @@ export default function Admin() {
                                 {r.id && (open
                                   ? <button disabled={busy} onClick={() => act('report_status', { ids: [r.id], status: 'resolved' }, 'Report resolved')} style={btn(GREEN)}>Mark resolved</button>
                                   : <button disabled={busy} onClick={() => act('report_status', { ids: [r.id], status: 'open' }, 'Report reopened')} style={btn('#F0F2F4', '#111')}>Reopen</button>)}
+                                                              {r.id && !open && <button disabled={busy} onClick={() => act('report_delete', { ids: [r.id] }, 'Report deleted')} style={btn('#FEE4E2', '#B42318')}>Delete report</button>}
                               </div>
                             </td>
                           </tr>
