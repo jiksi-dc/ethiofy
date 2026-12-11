@@ -1004,6 +1004,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
             POPULAR.map(cat=>{
               const items=filtered.filter(l=>(l.category||'').trim().toLowerCase()===cat.name.trim().toLowerCase())
               const banner=AD_BANNERS[cat.key]?.(locale)
+              if (items.length===0 && (search.trim() || hasActiveFilters)) return null
               return (
                 <div key={cat.key}>
                   {(
@@ -1014,10 +1015,10 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                         </h2>
                         <span onClick={()=>setActiveCat(cat.name)} style={{fontSize:'12px',color:'#6B7280',cursor:'pointer'}}>{t('home.seeAll')}</span>
                       </div>
-                      <div className="cat-row" style={{overflowX:'auto',maxWidth:'100%',scrollbarWidth:'none',msOverflowStyle:'none'}}>
+                      <div className="cat-row" dir="ltr" style={{overflowX:'auto',maxWidth:'100%',scrollbarWidth:'none',msOverflowStyle:'none'}}>
                         {(()=>{const row=items.slice(0,10); const animate=row.length>3; const loop=animate?[...row,...row]:row; return (
                           <div className={animate?'cat-track cat-track-anim':'cat-track'} style={{display:'flex',gap:'12px',width:'max-content'}}>
-                            {loop.map((l,i)=><div key={l.id+'-'+i} style={{width:'240px',flexShrink:0}}><Card l={l}/></div>)}
+                            {loop.map((l,i)=><div key={l.id+'-'+i} dir={locale==='ar'?'rtl':'ltr'} style={{width:'240px',flexShrink:0}}><Card l={l}/></div>)}
                           </div>
                         )})()}
                       </div>
