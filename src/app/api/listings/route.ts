@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sessionUser, serviceDb } from '../_lib/session'
 import { approvalIsValid } from '../_lib/approval'
+import { mailOwner } from '../_lib/mail'
+import { SAMPLE_OWNER_ID } from '@/lib/samples'
 
 // Creates or edits a listing. This is the only way a listing's content gets
 // saved: the seller must be signed in, the text must carry a valid approval
@@ -69,6 +71,13 @@ export async function POST(req: NextRequest) {
   }
   const { data, error } = await db.from('listings').insert({ ...clean, status: 'active', user_id: user.id }).select('id').single()
   if (error) return bad('Failed to save: ' + error.message, 500)
+  // Tell the owner a new ad was posted (the owner's own demo samples are skipped).
+  if (user.id !== SAMPLE_OWNER_ID) {
+    await mailOwner({
+      subject: `[Ethiofy · New listing] ${clean.title}`,
+      text: `A new ad was posted on ethiofy.com\n\nTitle: ${clean.title}\nCategory: ${clean.category}${clean.subcategory ? ' · ' + clean.subcategory : ''}\nPrice: ${clean.price_label}\nPlace: ${[clean.neighbourhood, clean.city].filter(Boolean).join(', ') || '-'}\nSeller: ${user.email || user.id}\n\nView it: https://www.ethiofy.com/listing/${data.id}\nManage it: https://www.ethiofy.com/admin`,
+    })
+  }
   return NextResponse.json({ id: data.id })
 }
 

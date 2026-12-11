@@ -1,7 +1,6 @@
 'use client'
 import { useState } from 'react'
 import { useParams } from 'next/navigation'
-import { createClient } from '@/lib/supabase'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import AuthButton from '@/components/AuthButton'
 import BackHomeBar from '@/components/BackHomeBar'
@@ -22,9 +21,8 @@ export default function AdvertisePage() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setError('Please enter a valid email address.'); return }
     setError(''); setStatus('sending')
     try {
-      const supabase = createClient()
-      const { error } = await supabase.from('inquiries').insert({ type: 'advertise', name, company, email, subject, message })
-      if (error) { setStatus('error'); setError('Something went wrong. Please try again.'); return }
+      const res = await fetch('/api/inquiry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'advertise', name, company, email, subject, message }) })
+      if (!res.ok) { const b = await res.json().catch(() => null); setStatus('error'); setError((b && b.error) || 'Something went wrong. Please try again.'); return }
       setStatus('sent')
     } catch { setStatus('error'); setError('Something went wrong. Please try again.') }
   }
