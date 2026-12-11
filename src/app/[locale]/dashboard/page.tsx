@@ -45,6 +45,20 @@ export default function Dashboard() {
   const [editCountry, setEditCountry] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileSaved, setProfileSaved] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+
+  const deleteAccount = async () => {
+    setDeletingAccount(true); setDeleteError('')
+    try {
+      const r = await fetch('/api/account', { method: 'DELETE' })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) { setDeleteError(d.error || 'The account could not be deleted. Please try again.'); setDeletingAccount(false); return }
+      await createClient().auth.signOut()
+      window.location.href = '/'
+    } catch { setDeleteError('The account could not be deleted. Please try again.'); setDeletingAccount(false) }
+  }
 
   useEffect(() => {
     const supabase = createClient()
@@ -305,6 +319,20 @@ export default function Dashboard() {
               {savingProfile?'Saving...':'Save profile'}
             </button>
             {profileSaved&&<span style={{marginLeft:'12px',fontSize:'13px',color:'#059669'}}>✓ Saved</span>}
+            <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
+              <h2 style={{fontSize:'15px',fontWeight:700,color:'#111',marginBottom:'6px'}}>Delete account</h2>
+              <p style={{fontSize:'13px',color:'#6B7280',lineHeight:1.6,marginBottom:'12px'}}>This permanently removes your account, your ads and photos, your saved listings, and your comments and reviews. It cannot be undone.</p>
+              {deleteError && <div style={{marginBottom:'12px',padding:'10px 12px',background:'#FEF2F2',color:'#B91C1C',fontSize:'13px',borderRadius:'8px'}}>{deleteError}</div>}
+              {!confirmDelete ? (
+                <button onClick={()=>setConfirmDelete(true)} style={{padding:'10px 20px',background:'#fff',color:'#B91C1C',border:'1.5px solid #FCA5A5',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Delete my account</button>
+              ) : (
+                <div style={{display:'flex',gap:'10px',flexWrap:'wrap' as const,alignItems:'center'}}>
+                  <span style={{fontSize:'13px',fontWeight:600,color:'#111',width:'100%'}}>Are you sure? This cannot be undone.</span>
+                  <button onClick={deleteAccount} disabled={deletingAccount} style={{padding:'10px 20px',background:'#DC2626',color:'#fff',border:'none',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',opacity:deletingAccount?0.6:1}}>{deletingAccount?'Deleting...':'Yes, delete my account'}</button>
+                  <button onClick={()=>setConfirmDelete(false)} disabled={deletingAccount} style={{padding:'10px 20px',background:'#fff',color:'#111',border:'1.5px solid #E5E7EB',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Cancel</button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

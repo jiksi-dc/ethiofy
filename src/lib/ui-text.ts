@@ -59,6 +59,7 @@ const TEXT: Record<string, { fr: string; am: string; ar: string }> = {
   "Careers": { fr: "Carrières", am: "የሥራ ዕድሎች", ar: "الوظائف" },
   "Advertise with Us": { fr: "Faites votre publicité", am: "ከእኛ ጋር ያስተዋውቁ", ar: "أعلن معنا" },
   "Legal Hub": { fr: "Mentions légales", am: "የሕግ ማዕከል", ar: "المركز القانوني" },
+  "Privacy Policy": { fr: "Politique de confidentialité", am: "የግላዊነት ፖሊሲ", ar: "سياسة الخصوصية" },
   "Help Center": { fr: "Centre d’aide", am: "የእገዛ ማዕከል", ar: "مركز المساعدة" },
   "Contact Us": { fr: "Contactez-nous", am: "ያግኙን", ar: "اتصل بنا" },
   "Safety Tips": { fr: "Conseils de sécurité", am: "የደህንነት ምክሮች", ar: "نصائح الأمان" },

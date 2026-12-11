@@ -43,6 +43,8 @@ export default function LegalPage() {
             <div key={i} style={{padding:'24px 0',borderBottom:'1px solid #F3F4F6'}}>
               <h2 style={{fontSize:'15px',fontWeight:700,color:'#111',marginBottom:'10px'}}>{s.title}</h2>
               <p style={{fontSize:'14px',color:'#374151',lineHeight:1.8,whiteSpace:'pre-line'}}>{s.content}</p>
+              {s.title==='Privacy' && <a href={`/${locale}/privacy`} style={{display:'inline-block',marginTop:'8px',fontSize:'14px',color:'#2563EB',fontWeight:600,textDecoration:'none'}}>Read the Privacy Policy</a>}
+              {s.title==='Terms of Use' && <a href={`/${locale}/terms`} style={{display:'inline-block',marginTop:'8px',fontSize:'14px',color:'#2563EB',fontWeight:600,textDecoration:'none'}}>Read the Terms of Use</a>}
             </div>
           ))}
         </div>

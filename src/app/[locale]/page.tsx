@@ -1036,7 +1036,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           <div style={{fontSize:'11px',color:'#9CA3AF',letterSpacing:'1.5px',marginBottom:'24px'}}>ETHIOPIA'S #1 MARKETPLACE · የኢትዮጵያ ቁጥር 1 ገበያ</div>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:'24px',marginBottom:'28px'}}>
             {[
-              {title:t('footer.company'), links:['About Us','Careers','Advertise with Us','Legal Hub']},
+              {title:t('footer.company'), links:['About Us','Careers','Advertise with Us','Legal Hub','Privacy Policy']},
               {title:t('footer.ethiopia'),links:['Addis Ababa','Hawassa','Bahir Dar','Dire Dawa']},
               {title:t('footer.support'), links:['Help Center','Contact Us','Safety Tips','Report Listing']},
               {title:t('footer.follow'),  links:['Facebook','Telegram','Instagram','TikTok']},
@@ -1046,7 +1046,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                 <div style={{fontSize:'10px',fontWeight:700,textTransform:'uppercase',letterSpacing:'1.5px',color:'#9CA3AF',marginBottom:'10px'}}>{col.title}</div>
                 {col.links.map(l=>{
                   const linkStyle={display:'block',fontSize:'13px',color:'#6B7280',marginBottom:'7px',cursor:'pointer',textDecoration:'none'} as const
-                  const pagePath=({'About Us':'about','Careers':'careers','Advertise with Us':'advertise','Legal Hub':'legal','Help Center':'help','Contact Us':'contact','Safety Tips':'safety','Report Listing':'contact'} as Record<string,string>)[l]
+                  const pagePath=({'About Us':'about','Careers':'careers','Advertise with Us':'advertise','Legal Hub':'legal','Privacy Policy':'privacy','Help Center':'help','Contact Us':'contact','Safety Tips':'safety','Report Listing':'contact'} as Record<string,string>)[l]
                   const langCode=({'English':'en','አማርኛ':'am'} as Record<string,string>)[l]
                   if(pagePath) return <a key={l} href={`/${locale}/${pagePath}`} style={linkStyle}>{langCode ? l : tx(l)}</a>
                   if(langCode) return <a key={l} href={`/${langCode}`} style={linkStyle}>{langCode ? l : tx(l)}</a>
