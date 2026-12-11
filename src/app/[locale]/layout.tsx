@@ -28,6 +28,7 @@ width: 'device-width',
 initialScale: 1,
 maximumScale: 5,
 userScalable: true,
+colorScheme: 'only light' as const,
 }
 
 export default async function LocaleLayout({children, params}: {children: React.ReactNode, params: Promise<{locale: string}>}) {
