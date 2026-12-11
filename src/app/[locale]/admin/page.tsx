@@ -1,4 +1,5 @@
 'use client'
+import { VERIFY_ON } from '@/lib/features'
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useLocale } from 'next-intl'
 import { createClient } from '@/lib/supabase'
@@ -324,7 +325,7 @@ export default function Admin() {
     { key: 'messages', label: 'Messages', icon: '✉', badge: newMessages.length },
     { key: 'listings', label: 'Listings', icon: '▤', badge: newListings.length },
     { key: 'sellers', label: 'Sellers', icon: '◍' },
-    { key: 'verify', label: 'Verification', icon: '✓' },
+    ...(VERIFY_ON ? [{ key: 'verify' as Tab, label: 'Verification', icon: '✓' }] : []),
     { key: 'reports', label: 'Reports', icon: '⚑', badge: openReports.length },
     { key: 'checks', label: 'AI Checks', icon: '🛡', badge: newBlocked.length },
     { key: 'revenue', label: 'Boosts & Revenue', icon: '◆' },

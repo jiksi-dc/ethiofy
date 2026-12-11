@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { sessionUser, serviceDb } from '../../_lib/session'
+import { VERIFY_ON } from '@/lib/features'
 
 const MAX_BYTES = 8 * 1024 * 1024
 const json = (b: any, status = 200) => Response.json(b, { status })
@@ -41,6 +42,7 @@ Reply with JSON only: {"ok": true or false, "reason": "one short sentence for th
 
 // POST /api/verify/selfie — the member's selfie. Checked automatically, stored privately, never shown on the site.
 export async function POST(req: NextRequest) {
+  if (!VERIFY_ON) return Response.json({ error: 'Verification is not available.' }, { status: 404 })
   const user = await sessionUser()
   if (!user) return json({ error: 'Please sign in first.' }, 401)
   const db = serviceDb()

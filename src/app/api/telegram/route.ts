@@ -1,12 +1,13 @@
 import { NextRequest } from 'next/server'
 import { serviceDb } from '../_lib/session'
 import { tg, tgReady, tgSecret } from '../_lib/telegram'
+import { VERIFY_ON } from '@/lib/features'
 
 // POST /api/telegram — messages Telegram forwards from the Ethiofy bot.
 // Step 1: the member opens the bot from the site (the link carries a one-time code) and is asked to share their number.
 // Step 2: the member taps "Share my phone number"; Telegram sends the number registered to that Telegram account.
 export async function POST(req: NextRequest) {
-  if (!tgReady() || req.headers.get('x-telegram-bot-api-secret-token') !== tgSecret()) return new Response('forbidden', { status: 403 })
+  if (!VERIFY_ON || !tgReady() || req.headers.get('x-telegram-bot-api-secret-token') !== tgSecret()) return new Response('forbidden', { status: 403 })
   const db = serviceDb()
   let u: any = {}
   try { u = await req.json() } catch {}

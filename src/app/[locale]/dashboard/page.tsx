@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BackHomeBar from '@/components/BackHomeBar'
+import { VERIFY_ON } from '@/lib/features'
 import { SAMPLE_OWNER_ID } from '@/lib/samples'
 import { useBlocked, setBlock } from '@/lib/blocked'
 
@@ -53,10 +54,10 @@ export default function Dashboard() {
   const [verifyBusy, setVerifyBusy] = useState('')
   const [verifyError, setVerifyError] = useState('')
   const loadVerify = () => fetch('/api/verify').then(r => r.json()).then(setVerify).catch(() => {})
-  useEffect(() => { loadVerify() }, [])
+  useEffect(() => { if (VERIFY_ON) loadVerify() }, [])
   // While the member is away in Telegram, look for the result when they come back to this page.
   useEffect(() => {
-    const back = () => { if (document.visibilityState === 'visible') loadVerify() }
+    const back = () => { if (VERIFY_ON && document.visibilityState === 'visible') loadVerify() }
     document.addEventListener('visibilitychange', back)
     return () => document.removeEventListener('visibilitychange', back)
   }, [])
@@ -356,7 +357,7 @@ export default function Dashboard() {
               {savingProfile?'Saving...':'Save profile'}
             </button>
             {profileSaved&&<span style={{marginLeft:'12px',fontSize:'13px',color:'#059669'}}>✓ Saved</span>}
-            {user?.id !== SAMPLE_OWNER_ID && <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
+            {VERIFY_ON && user?.id !== SAMPLE_OWNER_ID && <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
               <h2 style={{fontSize:'15px',fontWeight:700,color:'#111',marginBottom:'6px'}}>Get verified</h2>
               {verify?.verified ? (
                 <p style={{fontSize:'13px',color:'#047857',lineHeight:1.6,fontWeight:600}}>✓ You are verified. The Verified badge shows on your profile and your ads.</p>

@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
 import MemberSafety from '@/components/MemberSafety'
+import { VERIFY_ON } from '@/lib/features'
 import { useBlocked } from '@/lib/blocked'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BackHomeBar from '@/components/BackHomeBar'
@@ -59,7 +60,7 @@ const [comments, setComments] = useState<any[]>([])
   const [sellerVerified, setSellerVerified] = useState(false)
   useEffect(() => {
     const sid = listing?.user_id
-    if (!sid || isSample(listing)) return
+    if (!VERIFY_ON || !sid || isSample(listing)) return
     fetch('/api/seller?id=' + sid).then(r => r.json()).then(d => setSellerVerified(!!d.profile?.verified)).catch(() => {})
   }, [listing?.user_id])
   const { isBlocked } = useBlocked()
