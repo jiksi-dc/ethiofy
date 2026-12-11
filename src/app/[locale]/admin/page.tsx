@@ -9,7 +9,7 @@ const OWNER_ID = 'f4e58c4a-8753-4967-a60b-fb89b0094807'
 const SEEN_KEY = 'ethiofy_admin_seen_at'
 const POLL_MS = 60000
 
-type Tab = 'overview' | 'growth' | 'listings' | 'sellers' | 'reports' | 'checks' | 'revenue' | 'access'
+type Tab = 'overview' | 'growth' | 'messages' | 'listings' | 'sellers' | 'reports' | 'checks' | 'revenue' | 'access'
 type Person = { id: string; name: string; email: string; phone: string; joined: string | null; lastSeen: string | null; banned: boolean; isOwner: boolean }
 
 const fmt = (n: number) => n.toLocaleString()
@@ -35,6 +35,8 @@ export default function Admin() {
   const [reports, setReports] = useState<any[]>([])
   const [modlog, setModlog] = useState<any[]>([])
   const [stats, setStats] = useState<any[]>([])
+  const [inquiries, setInquiries] = useState<any[]>([])
+  const [fMsg, setFMsg] = useState('new')
   const [statsReady, setStatsReady] = useState(true)
   const [modlogReady, setModlogReady] = useState(true)
   const [users, setUsers] = useState<any[]>([])
@@ -101,6 +103,7 @@ export default function Admin() {
       setBoosts(d.boosts || [])
       setModlog(d.modlog || [])
       setStats(d.stats || [])
+      setInquiries(d.inquiries || [])
       setStatsReady(d.stats_ready !== false)
       setModlogReady(d.modlog_ready !== false)
       setUsers(d.users || [])
@@ -195,7 +198,8 @@ export default function Admin() {
   const openReports = reports.filter(r => (r.status || 'open') === 'open')
   const blocked = modlog.filter(m => !m.approved)
   const newBlocked = blocked.filter(m => isNew(m.created_at))
-  const attention = newListings.length + openReports.length + newBlocked.length
+  const newMessages = inquiries.filter(m => (m.status || 'new') === 'new')
+  const attention = newListings.length + openReports.length + newBlocked.length + newMessages.length
   const categories = Object.keys(byCategory).sort()
   useEffect(() => {
     if (authState === 'ok') document.title = (attention ? `(${attention}) ` : '') + 'Ethiofy Admin'
@@ -315,6 +319,7 @@ export default function Admin() {
   const NAV: { key: Tab; label: string; icon: string; badge?: number }[] = [
     { key: 'overview', label: 'Overview', icon: '▦', badge: attention },
     { key: 'growth', label: 'Growth', icon: '↗' },
+    { key: 'messages', label: 'Messages', icon: '✉', badge: newMessages.length },
     { key: 'listings', label: 'Listings', icon: '▤', badge: newListings.length },
     { key: 'sellers', label: 'Sellers', icon: '◍' },
     { key: 'reports', label: 'Reports', icon: '⚑', badge: openReports.length },
@@ -410,6 +415,7 @@ export default function Admin() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
                 {[
                   { n: newListings.length, label: 'New listings from sellers', go: () => goListings({ owner: 'new' }), c: '#067647', bg: '#ECFDF3' },
+                  { n: newMessages.length, label: 'New messages from Contact Us and Advertise', go: () => { setFMsg('new'); setTab('messages') }, c: '#175CD3', bg: '#EFF8FF' },
                   { n: openReports.length, label: 'Open reports from users', go: () => { setFReport('open'); setTab('reports') }, c: '#B42318', bg: '#FEF3F2' },
                   { n: newBlocked.length, label: 'Blocked by the automatic check', go: () => { setFCheck('blocked'); setTab('checks') }, c: '#B54708', bg: '#FFFAEB' },
                 ].map((x, i) => (
@@ -790,6 +796,49 @@ export default function Admin() {
         )}
 
         {/* SITE ACCESS */}
+        {tab === 'messages' && (
+          <>
+            <div style={{ fontSize: '12px', color: '#6B7280', marginBottom: '12px' }}>Everything sent through the Contact Us and Advertise with Us forms. These are not emailed to you yet, so this page is where to read them.</div>
+            <div style={{ display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>
+              {[['new', 'New'], ['handled', 'Handled'], ['all', 'All']].map(([k, label]) => (
+                <button key={k} onClick={() => setFMsg(k)} style={chip(fMsg === k)}>{label} {fmt(k === 'all' ? inquiries.length : inquiries.filter(m => (m.status || 'new') === k).length)}</button>
+              ))}
+            </div>
+            {inquiries.filter(m => fMsg === 'all' || (m.status || 'new') === fMsg).length === 0 ? (
+              <div style={{ ...card, padding: '40px', textAlign: 'center' }}>
+                <div style={{ fontSize: '32px', marginBottom: '10px' }}>✉</div>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: '#111', marginBottom: '6px' }}>{fMsg === 'new' ? 'No new messages' : 'No messages'}</div>
+                <div style={{ fontSize: '13px', color: '#6B7280' }}>When someone uses Contact Us or Advertise with Us, the message shows up here.</div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {inquiries.filter(m => fMsg === 'all' || (m.status || 'new') === fMsg).map((m, i) => {
+                  const isNew = (m.status || 'new') === 'new'
+                  const adv = m.type === 'advertise'
+                  return (
+                    <div key={m.id || i} style={{ ...card, padding: '16px 18px', borderLeft: `4px solid ${isNew ? '#2563EB' : '#E5E7EB'}` }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={pill(adv ? '#FFFAEB' : '#EFF8FF', adv ? '#B54708' : '#175CD3')}>{adv ? 'Advertise with Us' : 'Contact Us'}</span>
+                        {isNew && <span style={pill('#EEF2FF', '#3730A3')}>New</span>}
+                        <span style={{ fontSize: '12px', color: '#9CA3AF' }}>{ago(m.created_at)} · {dateStr(m.created_at)} {timeStr(m.created_at)}</span>
+                      </div>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#111' }}>{m.subject || '(no subject)'}</div>
+                      <div style={{ fontSize: '13px', color: '#374151', margin: '6px 0 10px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.message}</div>
+                      <div style={{ fontSize: '13px', color: '#111' }}><strong>{m.name || '—'}</strong>{m.company ? ' · ' + m.company : ''} · <a href={`mailto:${m.email}`} style={{ color: '#2563EB' }}>{m.email}</a></div>
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
+                        <a href={`mailto:${m.email}?subject=${encodeURIComponent('Re: ' + (m.subject || 'Your message to Ethiofy'))}`} style={{ ...btn('#111', '#fff'), textDecoration: 'none', display: 'inline-block' }}>Reply by email</a>
+                        {isNew
+                          ? <button disabled={busy} onClick={() => act('inquiry_status', { ids: [m.id], status: 'handled' }, 'Marked as handled')} style={btn(GREEN)}>Mark as handled</button>
+                          : <button disabled={busy} onClick={() => act('inquiry_status', { ids: [m.id], status: 'new' }, 'Moved back to new')} style={btn('#F0F2F4', '#111')}>Move back to new</button>}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </>
+        )}
+
         {tab === 'growth' && (() => {
           const DAY = 86400000
           const monday = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime() }

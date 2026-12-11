@@ -47,6 +47,8 @@ export async function GET() {
     db.from('site_settings').select('gate_user, gate_pwd').eq('id', 1).maybeSingle(),
   ])
   // Daily totals of visits and searches for the last 90 days (Growth page).
+  // Messages sent through the Contact Us and Advertise with Us forms.
+  const inq = await db.from('inquiries').select('*').order('created_at', { ascending: false }).limit(1000)
   const st = await db.from('site_stats').select('day, kind, key, count').gte('day', new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)).limit(20000)
 
   // Accounts (email, sign-in, ban state) live in Supabase Auth.
@@ -78,6 +80,7 @@ export async function GET() {
     modlog: m.data || [],
     modlog_ready: !m.error,
     stats: st.data || [],
+    inquiries: inq.data || [],
     stats_ready: !st.error,
     profiles: p.data || [],
     users,
@@ -141,6 +144,14 @@ export async function POST(req: NextRequest) {
       const status = String(body.status || '')
       if (!ids.length || !['open', 'resolved'].includes(status)) return json({ error: 'bad request' }, 400)
       const { error } = await db.from('reports').update({ status }).in('id', ids)
+      if (error) throw error
+      return json({ ok: true })
+    }
+
+    if (action === 'inquiry_status') {
+      const status = String(body.status || '')
+      if (!ids.length || !['new', 'handled'].includes(status)) return json({ error: 'bad request' }, 400)
+      const { error } = await db.from('inquiries').update({ status }).in('id', ids)
       if (error) throw error
       return json({ ok: true })
     }
