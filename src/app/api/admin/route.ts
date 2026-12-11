@@ -101,6 +101,19 @@ export async function POST(req: NextRequest) {
   const ids: string[] = Array.isArray(body.ids) ? body.ids.filter((x: any) => typeof x === 'string').slice(0, 500) : []
 
   try {
+    // A throwaway account for testing the site as an ordinary member. Only addresses that start with
+    // "qa-test-" can be created or signed into this way, and it sends no email.
+    if (action === 'qa_account') {
+      const email = `qa-test-${Date.now()}@ethiofy.com`
+      const { error: cErr } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { first_name: 'QA', last_name: 'Test' } })
+      if (cErr) throw cErr
+      const { data: link, error: lErr } = await db.auth.admin.generateLink({ type: 'magiclink', email })
+      if (lErr) throw lErr
+      const hash = (link as any)?.properties?.hashed_token
+      if (!hash) return json({ error: 'no sign-in link' }, 500)
+      return json({ ok: true, email, path: `/auth/confirm?token_hash=${encodeURIComponent(hash)}&type=magiclink&next=/dashboard` })
+    }
+
     if (action === 'feature') {
       if (!ids.length) return json({ error: 'ids required' }, 400)
       const { error } = await db.from('listings').update({ is_featured: !!body.value }).in('id', ids)
