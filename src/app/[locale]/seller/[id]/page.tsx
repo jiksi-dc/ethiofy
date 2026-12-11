@@ -129,14 +129,14 @@ export default function SellerProfile() {
         <div className="seller-card" style={{background:'#fff',borderRadius:'16px',border:'1px solid #F3F4F6',padding:'32px',marginBottom:'24px',display:'flex',alignItems:'center',gap:'24px',flexWrap:'wrap'}}>
           {/* Avatar */}
           <div style={{width:'80px',height:'80px',borderRadius:'50%',background:'linear-gradient(135deg,#2563EB,#1d4ed8)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'28px',fontWeight:800,color:'white',flexShrink:0}}>
-            {profile?.full_name?.charAt(0)?.toUpperCase() || '?'}
+            {sellerId === SAMPLE_OWNER_ID ? 'E' : (profile?.full_name?.charAt(0)?.toUpperCase() || '?')}
           </div>
 
           {/* Info */}
           <div style={{flex:'1 1 180px',minWidth:0}}>
             <div style={{display:'flex',alignItems:'center',gap:'10px',marginBottom:'6px',flexWrap:'wrap'}}>
               <h1 style={{fontSize:'20px',fontWeight:800,color:'#111',overflowWrap:'anywhere'}}>
-                {profile?.full_name || 'Seller'}
+                {sellerId === SAMPLE_OWNER_ID ? 'Ethiofy' : (profile?.full_name || 'Seller')}
               </h1>
               {profile?.verified && (
                 <span style={{display:'inline-flex',alignItems:'center',gap:'4px',background:'#ECFDF5',color:'#059669',fontSize:'11px',fontWeight:700,padding:'3px 10px',borderRadius:'20px'}}>

@@ -212,6 +212,7 @@ export default function Home() {
   const [aiMessages, setAiMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([])
   const [aiInput, setAiInput] = useState('')
   const [aiLoading, setAiLoading] = useState(false); const [mobileFilters, setMobileFilters] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false) // phone only: the filter boxes stay folded so results come first
   const [listings, setListings] = useState<Listing[]>([])
   const { isBlocked } = useBlocked()
   const [loading, setLoading] = useState(true)
@@ -300,7 +301,14 @@ const [featuredListings, setFeaturedListings] = useState<any[]>([])
     w.__ethiofyHomeSeen = true
     const back = cameBackToHome || (firstMount && nav && (nav.type === 'back_forward' || nav.type === 'reload'))
     cameBackToHome = false
-    if (!back) return
+    if (!back) {
+      const want = new URLSearchParams(window.location.search).get('cat')
+      if (want && ['Properties','Vehicles','Machinery','Classifieds','Jobs','Discover'].includes(want)) {
+        setActiveCat(want)
+        setTimeout(() => document.getElementById('results')?.scrollIntoView(), 400)
+      }
+      return
+    }
     try {
       const v = JSON.parse(sessionStorage.getItem(HOME_STATE_KEY) || 'null')
       if (!v) return
@@ -530,13 +538,15 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
   }
 
   const FilterPanel = () => (
-    <div style={{position:'sticky',top:'120px',alignSelf:'start',background:'#fff',borderRadius:'14px',border:'1px solid #F3F4F6',padding:'18px',display:'flex',flexDirection:'column',gap:'18px',minWidth:'200px'}}>
+    <div className="filter-panel" style={{position:'sticky',top:'120px',alignSelf:'start',background:'#fff',borderRadius:'14px',border:'1px solid #F3F4F6',padding:'18px',display:'flex',flexDirection:'column',gap:'18px',minWidth:'200px'}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-        <span style={{fontSize:'13px',fontWeight:700,color:'#111'}}>{tx('Filters')}</span>
+        <span style={{fontSize:'13px',fontWeight:700,color:'#111'}}>{tx('Filters')}{hasActiveFilters && <span className="filter-dot" style={{display:'none',width:'7px',height:'7px',borderRadius:'50%',background:'#2563EB',marginLeft:'6px',verticalAlign:'middle'}}/>}</span>
         {hasActiveFilters && (
           <button onClick={clearFilters} style={{fontSize:'11px',color:'#2563EB',background:'none',border:'none',cursor:'pointer',fontFamily:'inherit',fontWeight:600}}>{tx('Clear all')}</button>
         )}
+        <button type="button" className="filter-toggle" onClick={()=>setFiltersOpen(o=>!o)} aria-expanded={filtersOpen} style={{display:'none',alignItems:'center',gap:'4px',fontSize:'12px',fontWeight:600,color:'#111',background:'#F3F4F6',border:'none',borderRadius:'8px',padding:'6px 12px',cursor:'pointer',fontFamily:'inherit'}}>{filtersOpen ? tx('Hide') : tx('Show')}</button>
       </div>
+      <div className={'filter-body' + (filtersOpen ? ' open' : '')} style={{display:'flex',flexDirection:'column',gap:'18px'}}>
       <div>
         <label style={filterLabel}>{tx('Sort by')}</label>
         <select value={filterSort} onChange={e=>setFilterSort(e.target.value)} style={filterSelect}>
@@ -634,6 +644,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           {(filterMinPrice||filterMaxPrice) && <span style={{fontSize:'11px',background:'#EFF6FF',color:'#2563EB',padding:'3px 8px',borderRadius:'20px',fontWeight:500}}>ETB {filterMinPrice||'0'} – {filterMaxPrice||'∞'} ×</span>}
         </div>
       )}
+      </div>
     </div>
   )
 
@@ -718,9 +729,15 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           .nav-cats button { font-size: 13px !important; font-weight: 700 !important; padding: 9px 6px !important; white-space: nowrap; text-align: center; }
           .nav-cats::-webkit-scrollbar { display: none; }
           .hero-filtergrid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+          .hero-filtergrid > div:nth-child(1), .hero-filtergrid > div:nth-child(2) { grid-column: 1 / -1 !important; }
           .hero-searchrow { grid-template-columns: 1fr !important; }
           .hero-searchrow > button { width: 100% !important; }
           #results { grid-template-columns: 1fr !important; padding: 16px 12px !important; gap: 16px !important; }
+          .filter-panel { position: static !important; padding: 12px 14px !important; gap: 12px !important; }
+          .filter-toggle { display: inline-flex !important; }
+          .filter-dot { display: inline-block !important; }
+          .filter-body { display: none !important; }
+          .filter-body.open { display: flex !important; }
           .browse-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 14px !important; }
           .feat-band { padding-left: 12px !important; padding-right: 12px !important; }
           .partner-banner { flex-direction: column !important; align-items: flex-start !important; padding: 22px 20px !important; gap: 16px !important; min-height: 0 !important; }
@@ -728,7 +745,6 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           .partner-cta { width: 100% !important; text-align: center !important; padding: 14px 20px !important; }
         }
         @media (max-width: 460px) {
-          .hero-filtergrid { grid-template-columns: 1fr !important; }
           .browse-grid { grid-template-columns: 1fr 1fr !important; }
           .hero-section h1 { font-size: 26px !important; }
         }
@@ -983,7 +999,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           {loading ? (
             <div style={{textAlign:'center',padding:'60px',color:'#9CA3AF',background:'#fff',borderRadius:'12px'}}>{t('home.loading')}</div>
           ) : filtered.length===0 ? (
-            <div style={{textAlign:'center',padding:'60px',color:'#9CA3AF',background:'#fff',borderRadius:'12px'}}>{t('home.none')}</div>
+            <div style={{textAlign:'center',padding:'60px',color:'#9CA3AF',background:'#fff',borderRadius:'12px'}}>{(search.trim() || hasActiveFilters) ? tx('No ads match your search. Try fewer words or clear the filters.') : t('home.none')}</div>
           ) : activeCat==='All' ? (
             POPULAR.map(cat=>{
               const items=filtered.filter(l=>(l.category||'').trim().toLowerCase()===cat.name.trim().toLowerCase())

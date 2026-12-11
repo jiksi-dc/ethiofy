@@ -247,7 +247,6 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
         {/* STEP 2 — Choose Subcategory */}
         {!postedId && step === 2 && (
           <div style={{background:'#fff',borderRadius:'16px',padding:'32px',border:'1px solid #EBEBEB'}}>
-            <button onClick={()=>window.history.state?.postStep ? window.history.back() : setStep(1)} style={{background:'none',border:'none',cursor:'pointer',fontSize:'14px',color:'#6B7280',marginBottom:'20px',fontFamily:'inherit',padding:0}}>← Back</button>
             <div style={{textAlign:'center',marginBottom:'28px'}}>
               <div style={{fontSize:'22px',fontWeight:900,color:'#111',marginBottom:'6px'}}>Choose a subcategory</div>
               <div style={{fontSize:'13px',color:'#9CA3AF',letterSpacing:'0.5px'}}>{cat} › Select type</div>
@@ -265,7 +264,6 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
         {/* STEP 3 — Fill Form */}
         {!postedId && step === 3 && (
           <div style={{background:'#fff',borderRadius:'16px',padding:'32px',border:'1px solid #EBEBEB'}}>
-            <button onClick={()=>window.history.state?.postStep ? window.history.back() : setStep(2)} style={{background:'none',border:'none',cursor:'pointer',fontSize:'14px',color:'#6B7280',marginBottom:'20px',fontFamily:'inherit',padding:0}}>← Back</button>
             <div style={{marginBottom:'28px'}}>
               <div style={{fontSize:'22px',fontWeight:900,color:'#111',marginBottom:'4px'}}>You're almost there!</div>
               <div style={{fontSize:'13px',color:'#9CA3AF'}}>{cat} › {subcat} · Include as many details and photos as possible</div>

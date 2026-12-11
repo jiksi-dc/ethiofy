@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BackHomeBar from '@/components/BackHomeBar'
+import { SAMPLE_OWNER_ID } from '@/lib/samples'
 import { useBlocked, setBlock } from '@/lib/blocked'
 
 interface Listing {
@@ -332,7 +333,7 @@ export default function Dashboard() {
                 </div>
               ))}
             </div>
-            <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
+            {user?.id !== SAMPLE_OWNER_ID && <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
               <h2 style={{fontSize:'15px',fontWeight:700,color:'#111',marginBottom:'6px'}}>Delete account</h2>
               <p style={{fontSize:'13px',color:'#6B7280',lineHeight:1.6,marginBottom:'12px'}}>This permanently removes your account, your ads and photos, your saved listings, and your comments and reviews. It cannot be undone.</p>
               {deleteError && <div style={{marginBottom:'12px',padding:'10px 12px',background:'#FEF2F2',color:'#B91C1C',fontSize:'13px',borderRadius:'8px'}}>{deleteError}</div>}
@@ -345,7 +346,7 @@ export default function Dashboard() {
                   <button onClick={()=>setConfirmDelete(false)} disabled={deletingAccount} style={{padding:'10px 20px',background:'#fff',color:'#111',border:'1.5px solid #E5E7EB',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Cancel</button>
                 </div>
               )}
-            </div>
+            </div>}
           </div>
         )}
       </div>

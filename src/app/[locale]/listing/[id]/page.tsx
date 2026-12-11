@@ -377,7 +377,7 @@ const markAsSold = async () => {
       <div style={{maxWidth:'1280px',margin:'0 auto',padding:'14px 20px',fontSize:'12px',color:'#6B7280'}}>
         <a href={`/${locale}`} style={{color:'#6B7280',textDecoration:'none'}}>Home</a>
         <span style={{margin:'0 6px'}}>›</span>
-        <span style={{color:'#6B7280'}}>{listing.category}</span>
+        <a href={`/${locale}?cat=${encodeURIComponent(listing.category)}`} style={{color:'#6B7280',textDecoration:'none'}}>{listing.category}</a>
         <span style={{margin:'0 6px'}}>›</span>
         <span style={{color:'#111'}}>{listing.title}</span>
       </div>
