@@ -755,7 +755,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
             <EthiofyBrandLogo />
             <span className="nav-sub">ETHIOPIA&apos;S No. 1 MARKETPLACE</span>
           </a>
-          <div className="nav-taglines" style={{display:'none'}}><div style={{fontSize:'16px',fontWeight:800,color:'#111',textAlign:'center'}}>{tx('Ethiopia\'s No. 1 Marketplace')}</div><div style={{fontSize:'13px',color:'#4B5563',textAlign:'center',marginTop:'2px'}}>{tx('Buy. Sell. Rent/Lease. Hire/Work. Discover Ethiopia.')}</div><img src="/flag-lines-wide.svg" alt="" aria-hidden="true" className="flag-line"/></div>
+          <div className="nav-taglines" style={{display:'none'}}><div style={{fontSize:'16px',fontWeight:800,color:'#111',textAlign:'center'}}>{tx('Ethiopia\'s No. 1 Marketplace')}</div><div style={{fontSize:'13px',color:'#4B5563',textAlign:'center',marginTop:'2px'}}>{tx('Buy. Sell. Rent/Lease. Hire/Work. Discover Ethiopia.')}</div><img src="/flag-lines-wide.png" alt="" aria-hidden="true" className="flag-line"/></div>
           <button className="nav-ai-pill" onClick={() => { if (search.trim()) askAI(search); else setAiOpen(o => !o) }} style={{ display:'inline-flex', alignItems:'center', gap:'6px', height:'38px', padding:'0 12px', borderRadius:'8px', background:'#fff', border:'1px solid #E5E7EB', color:'#111', fontSize:'12px', fontWeight:600, cursor:'pointer', whiteSpace:'nowrap', fontFamily:'inherit', flexShrink:0 }}>
             <span style={{ fontSize:'15px', lineHeight:0 }}>✦</span> {tx('AI Assistant')}
           </button>
@@ -1009,7 +1009,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                     <div style={{marginBottom:'24px'}}>
                       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'12px'}}>
                         <h2 className="popular-h" style={{fontSize:'15px',fontWeight:700,color:'#111',margin:0}}>
-                          {tx('Popular in {x}',{x:t('cats.' + cat.key)})}<img src="/flag-lines.svg" alt="" aria-hidden="true" className="flag-line"/>
+                          {tx('Popular in {x}',{x:t('cats.' + cat.key)})}<img src="/flag-lines.png" alt="" aria-hidden="true" className="flag-line"/>
                         </h2>
                         <span onClick={()=>setActiveCat(cat.name)} style={{fontSize:'12px',color:'#6B7280',cursor:'pointer'}}>{t('home.seeAll')}</span>
                       </div>
