@@ -192,7 +192,14 @@ const markAsSold = async () => {
     <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'-apple-system,sans-serif',color:'#9CA3AF'}}>Loading...</div>
   )
   if (!listing) return (
-    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'-apple-system,sans-serif',color:'#9CA3AF'}}>Listing not found.</div>
+    <div style={{minHeight:'100vh',background:'#F9FAFB',fontFamily:'-apple-system,sans-serif'}}>
+      <BackHomeBar />
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'16px',padding:'120px 20px',textAlign:'center'}}>
+        <div style={{fontSize:'18px',fontWeight:700,color:'#111'}}>This listing is no longer available.</div>
+        <div style={{fontSize:'14px',color:'#6B7280'}}>It may have been sold or removed by the seller.</div>
+        <a href={`/${locale}`} style={{padding:'10px 24px',background:'#111',color:'#fff',borderRadius:'8px',textDecoration:'none',fontSize:'14px',fontWeight:600}}>Browse listings</a>
+      </div>
+    </div>
   )
 
   return (

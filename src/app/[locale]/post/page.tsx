@@ -386,8 +386,8 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
 
             <div style={{marginBottom:'20px'}}>
               <label style={lbl as any}>Description *</label>
-              <textarea value={desc} onChange={e=>setDesc(e.target.value)} placeholder="Describe your item in detail..." rows={5} style={{...inp, resize:'vertical'} as any}/>
-              <div style={{fontSize:'11px',color:'#9CA3AF',textAlign:'right',marginTop:'4px'}}>{desc.length}/16000</div>
+              <textarea value={desc} maxLength={6000} onChange={e=>setDesc(e.target.value.slice(0,6000))} placeholder="Describe your item in detail..." rows={5} style={{...inp, resize:'vertical'} as any}/>
+              <div style={{fontSize:'11px',color:'#9CA3AF',textAlign:'right',marginTop:'4px'}}>{desc.length}/6000</div>
             </div>
 
             <div style={{marginBottom:'20px',padding:'16px',border:'1px solid #E5E7EB',borderRadius:'10px',background:'#FAFAFA'}}>
