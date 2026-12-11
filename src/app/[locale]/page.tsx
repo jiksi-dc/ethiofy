@@ -681,7 +681,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
         .nav-inner{position:relative;z-index:1}
         .nav-taglines{position:relative;padding-bottom:14px}
         .popular-h{position:relative;padding-bottom:15px}
-        .flag-line{position:absolute;left:0;right:0;bottom:0;width:100%;max-width:none;height:12px;display:block;pointer-events:none;-webkit-mask:url(/flag-lines.png) 0 0/100% 100% no-repeat;mask:url(/flag-lines.png) 0 0/100% 100% no-repeat}
+        .flag-line{position:absolute;left:0;right:0;bottom:0;width:100%;max-width:none;height:12px;display:block;pointer-events:none;object-fit:contain;-webkit-mask:url(/flag-lines.png) center/contain no-repeat;mask:url(/flag-lines.png) center/contain no-repeat}
         .nav-taglines .flag-line{-webkit-mask-image:url(/flag-lines-wide.png);mask-image:url(/flag-lines-wide.png)}
         @keyframes adpulse { 0%,100%{opacity:1} 50%{opacity:.94} }
 @keyframes featuredshimmer { 0%,100%{box-shadow:0 0 0 rgba(218,165,32,0)} 50%{box-shadow:0 4px 20px rgba(218,165,32,0.15)} }
