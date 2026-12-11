@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase'
 import { isSample, sampleText } from '@/lib/samples'
 import SampleBand from '@/components/SampleBand'
 import AuthButton from '@/components/AuthButton'
+import { useBlocked } from '@/lib/blocked'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { SUBCATEGORIES, typeMatches } from '@/lib/categories'
 import { uiText } from '@/lib/ui-text'
@@ -212,6 +213,7 @@ export default function Home() {
   const [aiInput, setAiInput] = useState('')
   const [aiLoading, setAiLoading] = useState(false); const [mobileFilters, setMobileFilters] = useState(false)
   const [listings, setListings] = useState<Listing[]>([])
+  const { isBlocked } = useBlocked()
   const [loading, setLoading] = useState(true)
   const [saved, setSaved] = useState<Set<string>>(new Set())
   const [user, setUser] = useState<any>(null)
@@ -431,6 +433,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
   const USD_TO_ETB = 161.8 // approx rate, to compare and order mixed-currency prices
   const priceETB = (l:any) => { const amt = Number(l.price_amount) || Number(String(l.price_label||'').replace(/[^0-9.]/g,'')) || 0; return String(l.price_currency||'').toUpperCase()==='USD' ? amt*USD_TO_ETB : amt }
   let filtered = listings.filter(l => {
+    if (isBlocked((l as any).user_id)) return false
     if (search.trim()) {
       // every word typed must appear somewhere in the ad: title, description, place, category, type, make or model (any order)
       const x = l as any

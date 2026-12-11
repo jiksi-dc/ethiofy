@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BackHomeBar from '@/components/BackHomeBar'
+import { useBlocked, setBlock } from '@/lib/blocked'
 
 interface Listing {
   id: string; title: string; price_label: string; city: string; neighbourhood: string
@@ -46,6 +47,7 @@ export default function Dashboard() {
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileSaved, setProfileSaved] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const { blocked } = useBlocked()
   const [deletingAccount, setDeletingAccount] = useState(false)
   const [deleteError, setDeleteError] = useState('')
 
@@ -319,6 +321,17 @@ export default function Dashboard() {
               {savingProfile?'Saving...':'Save profile'}
             </button>
             {profileSaved&&<span style={{marginLeft:'12px',fontSize:'13px',color:'#059669'}}>✓ Saved</span>}
+            <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
+              <h2 style={{fontSize:'15px',fontWeight:700,color:'#111',marginBottom:'6px'}}>Blocked members</h2>
+              {blocked.length === 0 ? (
+                <p style={{fontSize:'13px',color:'#6B7280',lineHeight:1.6}}>You have not blocked anyone. You can block a member from their profile or from one of their comments.</p>
+              ) : blocked.map(b => (
+                <div key={b.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'12px',padding:'8px 0',borderBottom:'1px solid #F3F4F6'}}>
+                  <span style={{fontSize:'14px',color:'#111'}}>{b.name}</span>
+                  <button onClick={()=>setBlock(b.id,b.name,false)} style={{padding:'6px 14px',background:'#fff',color:'#111',border:'1.5px solid #E5E7EB',borderRadius:'8px',fontSize:'13px',fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Unblock</button>
+                </div>
+              ))}
+            </div>
             <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
               <h2 style={{fontSize:'15px',fontWeight:700,color:'#111',marginBottom:'6px'}}>Delete account</h2>
               <p style={{fontSize:'13px',color:'#6B7280',lineHeight:1.6,marginBottom:'12px'}}>This permanently removes your account, your ads and photos, your saved listings, and your comments and reviews. It cannot be undone.</p>

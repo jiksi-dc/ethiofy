@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
+import MemberSafety from '@/components/MemberSafety'
+import { useBlocked } from '@/lib/blocked'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BrandLogo from '@/components/BrandLogo'
 import SampleBand from '@/components/SampleBand'
@@ -45,6 +47,7 @@ export default function SellerProfile() {
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(true)
+  const { isBlocked } = useBlocked()
 
   useEffect(() => {
     const supabase = createClient()
@@ -146,6 +149,12 @@ export default function SellerProfile() {
             <div style={{fontSize:'13px',color:'#6B7280'}}>
               {listings.length} active listing{listings.length !== 1 ? 's' : ''}
             </div>
+            {sellerId !== SAMPLE_OWNER_ID && currentUser?.id !== sellerId && (
+              <div style={{marginTop:'12px'}}>
+                {isBlocked(sellerId) && <div style={{fontSize:'13px',color:'#B45309',fontWeight:600,marginBottom:'8px'}}>You have blocked this member.</div>}
+                <MemberSafety userId={sellerId} name={profile?.full_name || 'this member'} signedIn={!!currentUser} size="large"/>
+              </div>
+            )}
             {avgRating && (
               <div style={{display:'flex',alignItems:'center',gap:'6px',marginTop:'6px'}}>
                 <span style={{color:'#F59E0B',fontSize:'16px'}}>{'★'.repeat(Math.round(Number(avgRating)))}{'☆'.repeat(5-Math.round(Number(avgRating)))}</span>

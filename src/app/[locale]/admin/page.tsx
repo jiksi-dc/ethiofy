@@ -629,7 +629,7 @@ export default function Admin() {
               <div style={{ ...card, padding: '40px', textAlign: 'center' }}>
                 <div style={{ fontSize: '32px', marginBottom: '10px' }}>⚑</div>
                 <div style={{ fontSize: '15px', fontWeight: 700, color: '#111', marginBottom: '6px' }}>{fReport === 'open' ? 'No open reports' : 'No reports'}</div>
-                <div style={{ fontSize: '13px', color: '#6B7280' }}>When a user reports a listing, it shows up here for review.</div>
+                <div style={{ fontSize: '13px', color: '#6B7280' }}>When a user reports a listing, a member or a comment, it shows up here for review.</div>
               </div>
             ) : (
               <div style={{ ...card, overflow: 'hidden' }}>
@@ -654,6 +654,12 @@ export default function Admin() {
                                     <div style={sub}>{whoLabel(l.user_id)} · <span style={statusPill(stOf(l))}>{stOf(l)}</span></div>
                                   </div>
                                 </div>
+                              ) : r.reported_user_id ? (
+                                <div style={{ maxWidth: '240px', whiteSpace: 'normal' }}>
+                                  <div style={{ fontWeight: 600 }}>{r.comment_id ? 'Comment by ' : 'Member: '}{whoLabel(r.reported_user_id)}</div>
+                                  <div style={sub}>{who(r.reported_user_id).email}</div>
+                                  {r.comment_text && <div style={{ ...sub, marginTop: '4px', fontStyle: 'italic' }}>“{r.comment_text}”</div>}
+                                </div>
                               ) : <span style={{ fontSize: '12px', color: '#9CA3AF' }}>Listing removed</span>}
                             </td>
                             <td style={td}><span style={pill('#FEF3F2', '#B42318')}>{r.reason || '—'}</span></td>
@@ -663,6 +669,7 @@ export default function Admin() {
                               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                                 {l && stOf(l) === 'active' && <button disabled={busy} onClick={() => act('status', { ids: [l.id], status: 'hidden' }, 'Listing hidden')} style={btn('#374151')}>Hide listing</button>}
                                 {l && <button disabled={busy} onClick={() => askDelete([l.id], l.title)} style={btn('#FEE4E2', '#B42318')}>Delete listing</button>}
+                                {r.comment_id && <button disabled={busy} onClick={() => act('comment_delete', { ids: [r.comment_id] }, 'Comment removed')} style={btn('#FEE4E2', '#B42318')}>Remove comment</button>}
                                 {r.id && (open
                                   ? <button disabled={busy} onClick={() => act('report_status', { ids: [r.id], status: 'resolved' }, 'Report resolved')} style={btn(GREEN)}>Mark resolved</button>
                                   : <button disabled={busy} onClick={() => act('report_status', { ids: [r.id], status: 'open' }, 'Report reopened')} style={btn('#F0F2F4', '#111')}>Reopen</button>)}

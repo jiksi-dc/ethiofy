@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
+import MemberSafety from '@/components/MemberSafety'
+import { useBlocked } from '@/lib/blocked'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BackHomeBar from '@/components/BackHomeBar'
 import BrandLogo from '@/components/BrandLogo'
@@ -54,6 +56,7 @@ export default function ListingPage() {
   const [reportLoading, setReportLoading] = useState(false)
 const [shareCopied, setShareCopied] = useState(false)
 const [comments, setComments] = useState<any[]>([])
+  const { isBlocked } = useBlocked()
 const [commentText, setCommentText] = useState('')
 const [commentLoading, setCommentLoading] = useState(false)
 const [commentRating, setCommentRating] = useState(0)
@@ -591,7 +594,7 @@ const markAsSold = async () => {
             <div style={{textAlign:'center',padding:'20px',color:'#9CA3AF',fontSize:'13px'}}>No reviews yet. Be the first to review!</div>
           ) : (
             <div style={{display:'flex',flexDirection:'column',gap:'14px',marginBottom:'20px'}}>
-              {comments.map((c:any) => (
+              {comments.filter((c:any)=>!isBlocked(c.user_id)).map((c:any) => (
                 <div key={c.id} style={{display:'flex',gap:'12px',padding:'12px',background:c.is_seller_reply?'#F0FDF4':'#F9FAFB',borderRadius:'10px',border:c.is_seller_reply?'1px solid #BBF7D0':'1px solid #F3F4F6'}}>
                   <div style={{width:'32px',height:'32px',borderRadius:'50%',background:c.is_seller_reply?'#059669':'#E5E7EB',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'12px',fontWeight:700,color:c.is_seller_reply?'white':'#6B7280',flexShrink:0}}>
                     {c.profiles?.full_name?.charAt(0)?.toUpperCase()||'?'}
@@ -604,6 +607,9 @@ const markAsSold = async () => {
                       <span style={{fontSize:'11px',color:'#9CA3AF'}}>{new Date(c.created_at).toLocaleDateString('en-ET',{month:'short',day:'numeric'})}</span>
                     </div>
                     <div style={{fontSize:'13px',color:'#374151',lineHeight:1.6}}>{c.body}</div>
+                    {c.user_id && c.user_id !== user?.id && (
+                      <div style={{marginTop:'6px'}}><MemberSafety userId={c.user_id} name={c.profiles?.full_name||'this member'} commentId={c.id} signedIn={!!user}/></div>
+                    )}
                   </div>
                 </div>
               ))}

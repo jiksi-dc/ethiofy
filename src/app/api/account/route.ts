@@ -35,6 +35,8 @@ export async function DELETE() {
   await db.from('reviews').delete().eq('reviewer_id', uid)
   await db.from('reviews').delete().eq('seller_id', uid)
   await db.from('reports').update({ reporter_id: null }).eq('reporter_id', uid)
+  await db.from('user_blocks').delete().eq('blocker_id', uid)
+  await db.from('user_blocks').delete().eq('blocked_id', uid)
 
   const { error: listErr } = await db.from('listings').delete().eq('user_id', uid)
   if (listErr) return Response.json({ error: 'Your ads could not be removed, so the account was not deleted. Please contact info@ethiofy.com.' }, { status: 500 })
