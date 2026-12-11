@@ -162,6 +162,15 @@ export async function POST(req: NextRequest) {
       return json({ ok: true })
     }
 
+    // Change the owner's own sign-in email. The password stays the same.
+    if (action === 'owner_email') {
+      const email = String(body.email || '').trim().toLowerCase()
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: 'Enter a valid email address.' }, 400)
+      const { data, error } = await db.auth.admin.updateUserById(OWNER_ID, { email, email_confirm: true })
+      if (error) throw error
+      return json({ ok: true, email: data.user?.email || null })
+    }
+
     return json({ error: 'unknown action' }, 400)
   } catch (e: any) {
     return json({ error: e?.message || 'Action failed' }, 500)

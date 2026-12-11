@@ -63,7 +63,7 @@ export default function TermsPage() {
     },
     {
       title: '14. Contact',
-      content: 'If you have questions about these Terms, please contact us at support@ethiofy.com or through the Help Center on the Platform.'
+      content: 'If you have questions about these Terms, please contact us at info@ethiofy.com or through the Help Center on the Platform.'
     },
   ]
 
