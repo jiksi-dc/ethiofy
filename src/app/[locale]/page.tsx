@@ -672,7 +672,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
         @keyframes houseAdSheen{0%{transform:translateX(-120%) skewX(-18deg);opacity:0}12%{opacity:.5}30%{transform:translateX(220%) skewX(-18deg);opacity:0}100%{transform:translateX(220%) skewX(-18deg);opacity:0}}
         .house-ad-img{animation:houseAdDrift 14s ease-in-out infinite;will-change:transform}
         .house-ad-sheen::after{content:'';position:absolute;top:0;left:0;width:36%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,0.55),transparent);animation:houseAdSheen 7s ease-in-out infinite}
-        .house-ad{transition:transform .25s ease,box-shadow .25s ease;height:280px}
+        .house-ad{transition:transform .25s ease,box-shadow .25s ease;height:280px;margin-bottom:32px}
         @media (max-width:768px){.house-ad{height:auto;aspect-ratio:2 / 1}}
         .house-ad:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,0.18)}
         @media (prefers-reduced-motion: reduce){.house-ad-img{animation:none}.house-ad-sheen::after{animation:none;display:none}}
