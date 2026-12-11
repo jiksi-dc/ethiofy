@@ -49,16 +49,9 @@ export async function GET() {
   // Daily totals of visits and searches for the last 90 days (Growth page).
   // Messages sent through the Contact Us and Advertise with Us forms.
   const inq = await db.from('inquiries').select('*').order('created_at', { ascending: false }).limit(1000)
-  // Identity verification requests. Photos of requests still waiting get a link that works for one hour.
-  const ver = await db.from('verifications').select('*').order('submitted_at', { ascending: false }).limit(1000)
-  const verifications = await Promise.all((ver.data || []).map(async (v: any) => {
-    if (v.status !== 'pending') return { ...v, id_url: null, selfie_url: null }
-    const [a, b2] = await Promise.all([
-      v.id_path ? db.storage.from('verification').createSignedUrl(v.id_path, 3600) : null,
-      v.selfie_path ? db.storage.from('verification').createSignedUrl(v.selfie_path, 3600) : null,
-    ])
-    return { ...v, id_url: a?.data?.signedUrl || null, selfie_url: b2?.data?.signedUrl || null }
-  }))
+  // Members' verification records. Photos are not loaded here; the owner opens them one member at a time.
+  const ver = await db.from('verifications').select('user_id, phone, phone_verified, selfie_ok, revoked, selfie_at, phone_verified_at').limit(5000)
+  const verifications = ver.data || []
   const st = await db.from('site_stats').select('day, kind, key, count').gte('day', new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)).limit(20000)
 
   // Accounts (email, sign-in, ban state) live in Supabase Auth.
@@ -172,27 +165,29 @@ export async function POST(req: NextRequest) {
       return json({ ok: true })
     }
 
-    // Identity verification: approve or decline, then delete the two photos (they are kept only for the review).
-    if (action === 'verify_approve' || action === 'verify_reject') {
+    // Open one member's selfie (the link works for 10 minutes). Meant for members who have been reported.
+    if (action === 'verify_view') {
       const userId = String(body.user_id || '')
-      if (!userId) return json({ error: 'user_id required' }, 400)
-      const { data: v } = await db.from('verifications').select('id_path, selfie_path').eq('user_id', userId).maybeSingle()
+      const { data: v } = await db.from('verifications').select('profile_selfie_path').eq('user_id', userId).maybeSingle()
       if (!v) return json({ error: 'not found' }, 404)
-      const paths = [v.id_path, v.selfie_path].filter(Boolean) as string[]
-      if (paths.length) await db.storage.from('verification').remove(paths)
-      const { error } = await db.from('verifications').update({
-        status: action === 'verify_approve' ? 'approved' : 'rejected',
-        note: action === 'verify_reject' ? String(body.note || '').slice(0, 300) : null,
-        id_path: null, selfie_path: null, decided_at: new Date().toISOString(),
-      }).eq('user_id', userId)
+      const a = v.profile_selfie_path ? await db.storage.from('verification').createSignedUrl(v.profile_selfie_path, 600) : null
+      return json({ ok: true, selfie_url: a?.data?.signedUrl || null })
+    }
+    // Take the Verified badge away from a member, or give it back.
+    if (action === 'verify_revoke' || action === 'verify_restore') {
+      const userId = String(body.user_id || '')
+      const { error } = await db.from('verifications').update({ revoked: action === 'verify_revoke' }).eq('user_id', userId)
       if (error) throw error
       return json({ ok: true })
     }
-    if (action === 'verify_revoke') {
-      const userId = String(body.user_id || '')
-      const { error } = await db.from('verifications').delete().eq('user_id', userId)
-      if (error) throw error
-      return json({ ok: true })
+    // Point the Telegram bot at this site. Uses the bot key stored in the server settings; the key is never shown.
+    if (action === 'telegram_setup') {
+      const { tg, tgReady, tgSecret, tgBotName } = await import('../_lib/telegram')
+      if (!tgReady()) return json({ error: 'The Telegram bot key is not in the server settings yet.' }, 400)
+      const base = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.ethiofy.com'
+      const r = await tg('setWebhook', { url: `${base.replace(/\/$/, '')}/api/telegram`, secret_token: tgSecret(), allowed_updates: ['message'] })
+      const name = await tgBotName()
+      return json({ ok: !!r?.ok, bot: name, detail: r?.description || null })
     }
 
     if (action === 'report_delete') {

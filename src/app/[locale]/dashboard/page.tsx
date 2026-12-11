@@ -48,29 +48,39 @@ export default function Dashboard() {
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileSaved, setProfileSaved] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  // Identity verification (ID photo + selfie, reviewed by the Ethiofy team)
+  // Verification: phone number confirmed through Telegram, and a selfie on file
   const [verify, setVerify] = useState<any>(null)
-  const [idType, setIdType] = useState('')
-  const [idFile, setIdFile] = useState<File|null>(null)
-  const [selfieFile, setSelfieFile] = useState<File|null>(null)
-  const [verifyBusy, setVerifyBusy] = useState(false)
+  const [verifyBusy, setVerifyBusy] = useState('')
   const [verifyError, setVerifyError] = useState('')
-  useEffect(() => { fetch('/api/verify').then(r => r.json()).then(setVerify).catch(() => setVerify({ status: 'none' })) }, [])
-  const submitVerify = async () => {
-    setVerifyError('')
-    if (!idType) { setVerifyError('Please choose the type of ID.'); return }
-    if (!idFile) { setVerifyError('Please add a photo of your ID.'); return }
-    if (!selfieFile) { setVerifyError('Please add a selfie.'); return }
-    setVerifyBusy(true)
+  const loadVerify = () => fetch('/api/verify').then(r => r.json()).then(setVerify).catch(() => {})
+  useEffect(() => { loadVerify() }, [])
+  // While the member is away in Telegram, look for the result when they come back to this page.
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === 'visible') loadVerify() }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [])
+  const startPhone = async () => {
+    setVerifyError(''); setVerifyBusy('phone')
     try {
-      const fd = new FormData()
-      fd.append('id_type', idType); fd.append('id', idFile); fd.append('selfie', selfieFile)
-      const r = await fetch('/api/verify', { method: 'POST', body: fd })
+      const r = await fetch('/api/verify/phone', { method: 'POST' })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok || !d.url) setVerifyError(d.error || 'Something went wrong. Please try again.')
+      else window.open(d.url, '_blank', 'noopener')
+    } catch { setVerifyError('Something went wrong. Please try again.') }
+    setVerifyBusy('')
+  }
+  const sendSelfie = async (file: File | null) => {
+    if (!file) return
+    setVerifyError(''); setVerifyBusy('selfie')
+    try {
+      const fd = new FormData(); fd.append('selfie', file)
+      const r = await fetch('/api/verify/selfie', { method: 'POST', body: fd })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) setVerifyError(d.error || 'Something went wrong. Please try again.')
-      else { setVerify({ status: 'pending' }); setIdFile(null); setSelfieFile(null) }
+      else await loadVerify()
     } catch { setVerifyError('Something went wrong. Please try again.') }
-    setVerifyBusy(false)
+    setVerifyBusy('')
   }
   const { blocked } = useBlocked()
   const [deletingAccount, setDeletingAccount] = useState(false)
@@ -348,35 +358,37 @@ export default function Dashboard() {
             {profileSaved&&<span style={{marginLeft:'12px',fontSize:'13px',color:'#059669'}}>✓ Saved</span>}
             {user?.id !== SAMPLE_OWNER_ID && <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
               <h2 style={{fontSize:'15px',fontWeight:700,color:'#111',marginBottom:'6px'}}>Get verified</h2>
-              {verify?.status === 'approved' ? (
-                <p style={{fontSize:'13px',color:'#047857',lineHeight:1.6,fontWeight:600}}>✓ Your identity is verified. The Verified badge shows on your profile and your ads.</p>
-              ) : verify?.status === 'pending' ? (
-                <p style={{fontSize:'13px',color:'#6B7280',lineHeight:1.6}}>Your ID and selfie were received and are being reviewed. You will see the result here.</p>
+              {verify?.verified ? (
+                <p style={{fontSize:'13px',color:'#047857',lineHeight:1.6,fontWeight:600}}>✓ You are verified. The Verified badge shows on your profile and your ads.</p>
               ) : (
-                <>
-                  <p style={{fontSize:'13px',color:'#6B7280',lineHeight:1.6,marginBottom:'12px'}}>Buyers trust verified sellers. Send a photo of your ID and a selfie. The Ethiofy team checks that they match, then deletes both photos. Only the Verified badge is shown to others.</p>
-                  {verify?.status === 'rejected' && <div style={{marginBottom:'12px',padding:'10px 12px',background:'#FEF2F2',color:'#B91C1C',fontSize:'13px',borderRadius:'8px'}}>Your last request was not approved{verify.note ? ': ' + verify.note : '.'} You can send new photos.</div>}
-                  <label style={{fontSize:'12px',fontWeight:700,color:'#6B7280',display:'block',marginBottom:'6px',textTransform:'uppercase' as const,letterSpacing:'0.5px'}}>Type of ID</label>
-                  <select value={idType} onChange={e=>setIdType(e.target.value)} style={{width:'100%',padding:'10px 14px',border:'1.5px solid #E5E7EB',borderRadius:'10px',fontSize:'14px',fontFamily:'inherit',outline:'none',background:'#fff',marginBottom:'14px'}}>
-                    <option value="">Select...</option>
-                    {['National ID (Fayda)','Kebele ID','Passport','Driving licence'].map(o=><option key={o} value={o}>{o}</option>)}
-                  </select>
-                  {[
-                    {label:'Photo of your ID',hint:'The whole ID, flat, in good light, every word readable',file:idFile,set:setIdFile,capture:'environment'},
-                    {label:'Selfie',hint:'Your face only, looking at the camera, no hat or sunglasses',file:selfieFile,set:setSelfieFile,capture:'user'},
-                  ].map(f=>(
-                    <div key={f.label} style={{marginBottom:'14px'}}>
-                      <label style={{fontSize:'12px',fontWeight:700,color:'#6B7280',display:'block',marginBottom:'6px',textTransform:'uppercase' as const,letterSpacing:'0.5px'}}>{f.label}</label>
-                      <label style={{display:'flex',alignItems:'center',gap:'10px',padding:'10px 14px',border:'1.5px dashed #D1D5DB',borderRadius:'10px',cursor:'pointer',fontSize:'13px',color:f.file?'#111':'#6B7280'}}>
-                        <input type="file" accept="image/*" capture={f.capture as any} onChange={e=>f.set(e.target.files?.[0]||null)} style={{display:'none'}}/>
-                        <span style={{fontWeight:600,color:'#2563EB',flexShrink:0}}>{f.file?'Change':'Add photo'}</span>
-                        <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.file?f.file.name:f.hint}</span>
-                      </label>
+                <p style={{fontSize:'13px',color:'#6B7280',lineHeight:1.6,marginBottom:'12px'}}>Buyers trust verified sellers. Two quick steps, both free: confirm your phone number and add a selfie. Your selfie is never shown on the site.</p>
+              )}
+              {verify?.revoked && <div style={{marginBottom:'12px',padding:'10px 12px',background:'#FEF2F2',color:'#B91C1C',fontSize:'13px',borderRadius:'8px'}}>The Verified badge was removed from this account by the Ethiofy team. Contact info@ethiofy.com with any question.</div>}
+              {!verify?.verified && !verify?.revoked && (
+                <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
+                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'12px',padding:'12px 14px',border:'1.5px solid #E5E7EB',borderRadius:'10px',flexWrap:'wrap' as const}}>
+                    <div style={{minWidth:0}}>
+                      <div style={{fontSize:'14px',fontWeight:600,color:'#111'}}>1. Phone number</div>
+                      <div style={{fontSize:'12px',color:'#6B7280',marginTop:'2px'}}>{verify?.phone ? 'Confirmed' : 'Confirm it in one tap with Telegram'}</div>
                     </div>
-                  ))}
-                  {verifyError && <div style={{marginBottom:'12px',padding:'10px 12px',background:'#FEF2F2',color:'#B91C1C',fontSize:'13px',borderRadius:'8px'}}>{verifyError}</div>}
-                  <button onClick={submitVerify} disabled={verifyBusy} style={{padding:'11px 28px',background:'#111',color:'white',border:'none',borderRadius:'10px',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',opacity:verifyBusy?0.6:1}}>{verifyBusy?'Sending...':'Send for review'}</button>
-                </>
+                    {verify?.phone
+                      ? <span style={{fontSize:'13px',fontWeight:700,color:'#047857'}}>✓ Done</span>
+                      : <button onClick={startPhone} disabled={verifyBusy==='phone' || verify?.phone_on===false} style={{padding:'9px 16px',background:'#111',color:'#fff',border:'none',borderRadius:'8px',fontSize:'13px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',opacity:(verifyBusy==='phone'||verify?.phone_on===false)?0.5:1}}>{verify?.phone_on===false ? 'Coming soon' : verifyBusy==='phone' ? 'Opening...' : 'Confirm with Telegram'}</button>}
+                  </div>
+                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'12px',padding:'12px 14px',border:'1.5px solid #E5E7EB',borderRadius:'10px',flexWrap:'wrap' as const}}>
+                    <div style={{minWidth:0}}>
+                      <div style={{fontSize:'14px',fontWeight:600,color:'#111'}}>2. Selfie</div>
+                      <div style={{fontSize:'12px',color:'#6B7280',marginTop:'2px'}}>{verify?.selfie ? 'On file' : 'Your face only, looking at the camera, no hat or sunglasses'}</div>
+                    </div>
+                    {verify?.selfie
+                      ? <span style={{fontSize:'13px',fontWeight:700,color:'#047857'}}>✓ Done</span>
+                      : <label style={{padding:'9px 16px',background:'#111',color:'#fff',borderRadius:'8px',fontSize:'13px',fontWeight:600,cursor:'pointer',opacity:verifyBusy==='selfie'?0.5:1}}>
+                          <input type="file" accept="image/*" capture="user" disabled={verifyBusy==='selfie'} onChange={e=>{sendSelfie(e.target.files?.[0]||null); e.target.value=''}} style={{display:'none'}}/>
+                          {verifyBusy==='selfie' ? 'Checking...' : 'Take a selfie'}
+                        </label>}
+                  </div>
+                  {verifyError && <div style={{padding:'10px 12px',background:'#FEF2F2',color:'#B91C1C',fontSize:'13px',borderRadius:'8px'}}>{verifyError}</div>}
+                </div>
               )}
             </div>}
             <div style={{marginTop:'32px',paddingTop:'20px',borderTop:'1px solid #F3F4F6'}}>
