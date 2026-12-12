@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useParams } from 'next/navigation'
 import { uiText } from '@/lib/ui-text'
@@ -57,6 +57,12 @@ export default function HowTo({ topic, align = 'left', style }: { topic: Topic; 
   const locale = (params?.locale as string) || 'en'
   const tx = (s: string) => uiText(locale, s)
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
   const h = HOWTO[topic]
   const video = VIDEO[topic]
   return (
