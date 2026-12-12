@@ -705,7 +705,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           .nav-brand { width:100% !important; display:flex !important; justify-content:center !important; padding:6px 16px 0 !important; }
           .nav-logo { width:min(76vw, 300px) !important; height:auto !important; aspect-ratio:80 / 19; overflow:hidden !important; }
           .nav-actions { display: none !important; }
-          .nav-lang-m { display: block !important; position: absolute; top: 8px; right: 8px; z-index: 2; }
+          .nav-lang-m { display: block !important; position: absolute; top: 6px; right: 4px; z-index: 2; }
           .nav-taglines { display: block !important; width: 100%; margin: 0 0 4px; }
           .nav-sub { display: none !important; }
           .nav-mobilebtns { display: flex !important; width: 100%; gap: 8px; padding: 0 12px; }
