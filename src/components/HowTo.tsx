@@ -46,7 +46,7 @@ const HOWTO: Record<Topic, { ask: string; title: string; steps: string[] }> = {
     title: 'How to boost your ad',
     steps: [
       'Open your ad and tap Boost this listing.',
-      'Choose how long you want the boost to run.',
+      'Choose a plan, by the week or by the month.',
       'Pay. Your ad moves to the top of its category for that time.',
     ],
   },

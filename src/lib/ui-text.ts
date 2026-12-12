@@ -162,7 +162,7 @@ const TEXT: Record<string, { fr: string; am: string; ar: string }> = {
   "Tap Call now or WhatsApp to reach the seller directly.": { fr: "Touchez Appeler ou WhatsApp pour joindre directement le vendeur.", am: "ሻጩን በቀጥታ ለማግኘት አሁን ደውል ወይም WhatsApp የሚለውን ይንኩ።", ar: "اضغط اتصل الآن أو واتساب للوصول إلى البائع مباشرة." },
   "Meet in a public place and see the item before you pay.": { fr: "Rencontrez-vous dans un lieu public et voyez l’article avant de payer.", am: "በሕዝብ ቦታ ይገናኙ፤ ከመክፈልዎ በፊት ዕቃውን ይመልከቱ።", ar: "التقِ في مكان عام وعاين السلعة قبل الدفع." },
   "Open your ad and tap Boost this listing.": { fr: "Ouvrez votre annonce et touchez Booster cette annonce.", am: "ማስታወቂያዎን ይክፈቱ እና ይህን ማስታወቂያ አሳድግ የሚለውን ይንኩ።", ar: "افتح إعلانك واضغط روّج هذا الإعلان." },
-  "Choose how long you want the boost to run.": { fr: "Choisissez la durée du boost.", am: "ማሳደጉ ለምን ያህል ጊዜ እንዲቆይ እንደሚፈልጉ ይምረጡ።", ar: "اختر مدة الترويج." },
+  "Choose a plan, by the week or by the month.": { fr: "Choisissez une formule, à la semaine ou au mois.", am: "በሳምንት ወይም በወር የሚከፈል ዕቅድ ይምረጡ።", ar: "اختر خطة، أسبوعية أو شهرية." },
   "Pay. Your ad moves to the top of its category for that time.": { fr: "Payez. Votre annonce passe en tête de sa catégorie pendant cette durée.", am: "ይክፈሉ። ማስታወቂያዎ ለዚያ ጊዜ በምድቡ አናት ላይ ይታያል።", ar: "ادفع. ينتقل إعلانك إلى أعلى فئته طوال تلك المدة." },
 }
 
