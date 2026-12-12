@@ -9,7 +9,7 @@ const LANGS = [
   {code:'fr', label:'Français'},
 ]
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({compact=false}:{compact?:boolean}) {
   const locale = useLocale()
   const router = useRouter()
   const pathname = usePathname()
@@ -23,6 +23,16 @@ export default function LanguageSwitcher() {
     }
     router.push(segments.join('/'))
   }
+
+  if (compact) return (
+    <div style={{position:'relative',width:'46px',height:'30px',border:'1px solid #E5E7EB',borderRadius:'10px',background:'#fff',color:'#111',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'11px',fontWeight:700,gap:'3px'}}>
+      <span aria-hidden="true">{locale.toUpperCase()}</span><span aria-hidden="true" style={{fontSize:'8px'}}>{'\u25BC'}</span>
+      <select aria-label="Language" value={locale} onChange={e=>switchLocale(e.target.value)}
+        style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0,cursor:'pointer',fontSize:'16px'}}>
+        {LANGS.map(l=><option key={l.code} value={l.code}>{l.label}</option>)}
+      </select>
+    </div>
+  )
 
   return (
     <div style={{position:'relative'}}>
