@@ -300,8 +300,12 @@ const [featuredListings, setFeaturedListings] = useState<any[]>([])
     const nav = performance.getEntriesByType('navigation')[0] as any
     const firstMount = !w.__ethiofyHomeSeen
     w.__ethiofyHomeSeen = true
+    const cameBack = cameBackToHome
     const back = cameBackToHome || (firstMount && nav && (nav.type === 'back_forward' || nav.type === 'reload'))
     cameBackToHome = false
+    // A refresh keeps the category and filters but starts at the top of the page, so the logo is in view.
+    const reloaded = !cameBack && firstMount && nav && nav.type === 'reload'
+    if (reloaded) { try { history.scrollRestoration = 'manual' } catch {} ; window.scrollTo(0, 0) }
     if (!back) {
       const want = new URLSearchParams(window.location.search).get('cat')
       if (want && ['Properties','Vehicles','Machinery','Classifieds','Jobs','Discover'].includes(want)) {
@@ -313,6 +317,7 @@ const [featuredListings, setFeaturedListings] = useState<any[]>([])
     try {
       const v = JSON.parse(sessionStorage.getItem(HOME_STATE_KEY) || 'null')
       if (!v) return
+      if (reloaded) v.y = 0
       homeRestore.current = v
       homeScrollY.current = v.y || 0
       setSearch(v.search || '')
