@@ -705,7 +705,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
           .nav-brand { width:100% !important; display:flex !important; justify-content:center !important; padding:6px 16px 0 !important; }
           .nav-logo { width:min(76vw, 300px) !important; height:auto !important; aspect-ratio:80 / 19; overflow:hidden !important; }
           .nav-actions { display: none !important; }
-          .nav-lang-m { display: block !important; position: absolute; top: 6px; right: 4px; z-index: 2; }
+          .nav-lang-m { display: block !important; width: 100%; padding: 6px 8px 0; }
           .nav-taglines { display: block !important; width: 100%; margin: 0 0 4px; }
           .nav-sub { display: none !important; }
           .nav-mobilebtns { display: flex !important; width: 100%; gap: 8px; padding: 0 12px; }
@@ -755,11 +755,11 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
 
       <nav style={{position:'sticky',top:0,zIndex:100,background:'#F9FAFB',borderBottom:'1px solid #EBEBEB'}}>
         <div className="nav-inner" style={{maxWidth:'1280px',margin:'0 auto',padding:'0 20px',height:'88px',display:'flex',alignItems:'center',gap:'12px'}}>
+          <div className="nav-lang-m" style={{display:'none'}}><LanguageSwitcher compact/></div>
           <a className="nav-brand" href={`/${locale}`} aria-label="Ethiofy home">
             <EthiofyBrandLogo />
             <span className="nav-sub">ETHIOPIA&apos;S No. 1 MARKETPLACE</span>
           </a>
-          <div className="nav-lang-m" style={{display:'none'}}><LanguageSwitcher compact/></div>
           <div className="nav-taglines" style={{display:'none'}}><div style={{fontSize:'16px',fontWeight:800,color:'#111',textAlign:'center'}}>{tx('Ethiopia\'s No. 1 Marketplace')}</div><div style={{fontSize:'13px',color:'#4B5563',textAlign:'center',marginTop:'2px'}}>{tx('Buy. Sell. Rent/Lease. Hire/Work. Discover Ethiopia.')}</div><img src="/flag-lines-wide.png" alt="" aria-hidden="true" className="flag-line"/></div>
           <button className="nav-ai-pill" onClick={() => { if (search.trim()) askAI(search); else setAiOpen(o => !o) }} style={{ display:'inline-flex', alignItems:'center', gap:'6px', height:'38px', padding:'0 12px', borderRadius:'8px', background:'#fff', border:'1px solid #E5E7EB', color:'#111', fontSize:'12px', fontWeight:600, cursor:'pointer', whiteSpace:'nowrap', fontFamily:'inherit', flexShrink:0 }}>
             <span style={{ fontSize:'15px', lineHeight:0 }}>✦</span> {tx('AI Assistant')}
