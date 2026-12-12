@@ -25,12 +25,12 @@ export default function LanguageSwitcher({compact=false}:{compact?:boolean}) {
   }
 
   if (compact) return (
-    <div role="group" aria-label="Language" style={{display:'flex',justifyContent:'center',alignItems:'center',gap:'6px',width:'100%'}}>
-      <span aria-hidden="true" style={{fontSize:'14px',lineHeight:1}}>{'\u{1F310}'}</span>
+    <div role="group" aria-label="Language" style={{display:'flex',justifyContent:'center',alignItems:'center',gap:'5px',width:'100%'}}>
+      <span aria-hidden="true" style={{fontSize:'11px',lineHeight:1}}>{'\u{1F310}'}</span>
       {LANGS.map(l=>{
         const on=l.code===locale
         return <button key={l.code} type="button" onClick={()=>{ if(!on) switchLocale(l.code) }} aria-pressed={on}
-          style={{height:'26px',padding:'0 10px',borderRadius:'999px',border:on?'1px solid #17532A':'1px solid #D1D5DB',background:on?'#17532A':'#fff',color:on?'#fff':'#111',fontSize:'12px',fontWeight:700,fontFamily:'inherit',cursor:'pointer',whiteSpace:'nowrap'}}>{l.label}</button>
+          style={{height:'20px',padding:'0 8px',borderRadius:'999px',border:on?'1px solid #17532A':'1px solid #D1D5DB',background:on?'#17532A':'#fff',color:on?'#fff':'#111',fontSize:'10px',fontWeight:700,fontFamily:'inherit',cursor:'pointer',whiteSpace:'nowrap',lineHeight:1}}>{l.label}</button>
       })}
     </div>
   )
