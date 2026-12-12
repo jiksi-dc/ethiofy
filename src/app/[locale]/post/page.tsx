@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import BrandLogo from '@/components/BrandLogo'
 import BackHomeBar from '@/components/BackHomeBar'
+import HowTo from '@/components/HowTo'
 import { SUBCATEGORIES } from '@/lib/categories'
 
 const CITIES = ['Addis Ababa','Dire Dawa','Hawassa','Bahir Dar','Mekelle','Adama','Gondar','Jimma','Dessie','Jijiga']
@@ -232,6 +233,7 @@ const [currency, setCurrency] = useState<'ETB'|'USD'>('ETB')
             <div style={{textAlign:'center',marginBottom:'28px'}}>
               <div style={{fontSize:'22px',fontWeight:900,color:'#111',marginBottom:'6px'}}>Choose a category</div>
               <div style={{fontSize:'14px',color:'#9CA3AF'}}>Select the category that best describes what you are selling</div>
+              <HowTo topic="post" align="center" style={{marginTop:'10px'}}/>
             </div>
             <div style={{display:'flex',flexDirection:'column',gap:'8px'}}>
               {CATS.map(c => (

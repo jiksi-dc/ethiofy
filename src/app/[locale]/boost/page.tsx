@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AuthButton from '@/components/AuthButton'
 import BackHomeBar from '@/components/BackHomeBar'
+import HowTo from '@/components/HowTo'
 
 const TIERS = [
   {
@@ -87,6 +88,7 @@ export default function BoostPage() {
           <div style={{fontSize:'15px',color:'#6B7280',maxWidth:'440px',margin:'0 auto',lineHeight:1.7}}>
             Boost your listing to the top and reach thousands of buyers across Ethiopia. Payments processed securely in USD.
           </div>
+          <HowTo topic="boost" align="center" style={{marginTop:'10px'}}/>
         </div>
 
         {/* Listing preview */}

@@ -8,6 +8,7 @@ import { VERIFY_ON } from '@/lib/features'
 import { useBlocked } from '@/lib/blocked'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import BackHomeBar from '@/components/BackHomeBar'
+import HowTo from '@/components/HowTo'
 import BrandLogo from '@/components/BrandLogo'
 import SampleBand from '@/components/SampleBand'
 import { isSample, sampleText } from '@/lib/samples'
@@ -514,6 +515,7 @@ const markAsSold = async () => {
               Contact Seller
             </button>
             )}
+            {!isSample(listing) && <HowTo topic="contact" align="center" style={{marginTop:'10px'}}/>}
             {user && listing.user_id === user.id && (
               <a href={`/${locale}/boost?listing_id=${listing.id}`}
                 style={{display:'block',width:'100%',padding:'12px',background:'#FFFBEB',color:'#92400E',border:'1.5px solid #FDE68A',borderRadius:'10px',fontSize:'14px',fontWeight:700,cursor:'pointer',fontFamily:'inherit',marginBottom:'10px',textAlign:'center',textDecoration:'none'}}>

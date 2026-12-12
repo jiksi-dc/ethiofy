@@ -10,6 +10,7 @@ import { useBlocked } from '@/lib/blocked'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { SUBCATEGORIES, typeMatches } from '@/lib/categories'
 import { uiText } from '@/lib/ui-text'
+import HowTo from '@/components/HowTo'
 
 // Remembers where the visitor was on the home page (category, filters, scroll position),
 // so pressing Back from a listing returns them to the same place.
@@ -954,6 +955,7 @@ else if (activeCat!=='All') q = q.ilike('category',activeCat)
                 ⌕ {t('nav.searchBtn')}
               </button>
             </div>
+            <HowTo topic="find" style={{marginTop:'10px'}}/>
           </div>
         </div>
         <div className="hero-video" style={{flex:'0 0 auto',width:'640px',height:'360px',borderRadius:'12px',overflow:'hidden',position:'relative',background:'#000'}}>
